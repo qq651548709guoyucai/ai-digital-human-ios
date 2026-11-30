@@ -7,6 +7,11 @@ struct HistoryView: View {
     @State private var previewURL: URL?
     @State private var message = ""
 
+    // 删除相关状态
+    @State private var editMode: EditMode = .inactive
+    @State private var selectedIDs = Set<UUID>()
+    @State private var deleteRequest: DeleteRequest?
+
     var body: some View {
         List {
             if records.isEmpty {
@@ -19,34 +24,101 @@ struct HistoryView: View {
             }
 
             ForEach(records) { r in
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text(r.modelName).font(.headline)
-                        Spacer()
-                        statusBadge(r.status)
-                    }
-                    Text("任务ID: \(r.taskID.isEmpty ? "—" : r.taskID)")
-                        .font(.caption2).foregroundColor(.secondary)
-                    Text(r.createdAt, style: .date)
-                        .font(.caption2).foregroundColor(.secondary)
-                    if !r.error.isEmpty {
-                        Text(r.error).font(.caption)
-                            .foregroundColor(r.status == "INTERRUPTED" ? .orange : .red)
-                    }
-                    if r.status == "INTERRUPTED" && !r.taskID.isEmpty {
-                        Button("重新查询") { resync(r) }
-                            .font(.caption).buttonStyle(.bordered).controlSize(.small)
+                HStack(alignment: .center, spacing: 8) {
+                    if editMode.isEditing {
+                        Image(systemName: selectedIDs.contains(r.id) ? "checkmark.circle.fill" : "circle")
+                            .foregroundColor(selectedIDs.contains(r.id) ? .blue : .secondary)
+                            .onTapGesture { toggle(r.id) }
                     }
 
-                    if !r.outputFiles.isEmpty {
-                        Divider()
-                        ForEach(r.outputFiles, id: \.self) { path in
-                            fileRow(path)
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text(r.modelName).font(.headline)
+                            Spacer()
+                            statusBadge(r.status)
                         }
+                        Text("任务ID: \(r.taskID.isEmpty ? "—" : r.taskID)")
+                            .font(.caption2).foregroundColor(.secondary)
+                        Text(r.createdAt, style: .date)
+                            .font(.caption2).foregroundColor(.secondary)
+                        if !r.error.isEmpty {
+                            Text(r.error).font(.caption)
+                                .foregroundColor(r.status == "INTERRUPTED" ? .orange : .red)
+                        }
+                        if r.status == "INTERRUPTED" && !r.taskID.isEmpty && !editMode.isEditing {
+                            Button("重新查询") { resync(r) }
+                                .font(.caption).buttonStyle(.bordered).controlSize(.small)
+                        }
+
+                        if !r.outputFiles.isEmpty {
+                            Divider()
+                            ForEach(r.outputFiles, id: \.self) { path in
+                                fileRow(path)
+                            }
+                        }
+                    }
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        if editMode.isEditing { toggle(r.id) }
                     }
                 }
                 .padding(.vertical, 6)
             }
+            .onDelete { offsets in
+                let ids = offsets.compactMap { records.indices.contains($0) ? records[$0].id : nil }
+                if !ids.isEmpty { deleteRequest = DeleteRequest(ids: Set(ids)) }
+            }
+        }
+        .environment(\.editMode, $editMode)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                if editMode.isEditing {
+                    Button(selectedIDs.count == records.count ? "取消全选" : "全选") {
+                        selectedIDs = selectedIDs.count == records.count ? [] : Set(records.map { $0.id })
+                    }
+                } else {
+                    Button("清空") {
+                        deleteRequest = DeleteRequest(ids: nil)
+                    }
+                    .disabled(records.isEmpty)
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                HStack(spacing: 12) {
+                    if editMode.isEditing {
+                        Button(role: .destructive) {
+                            if selectedIDs.isEmpty {
+                                message = "请先勾选要删除的记录"
+                            } else {
+                                deleteRequest = DeleteRequest(ids: selectedIDs)
+                            }
+                        } label: {
+                            Image(systemName: "trash")
+                        }
+                    }
+                    Button(editMode.isEditing ? "完成" : "编辑") {
+                        withAnimation {
+                            editMode = editMode.isEditing ? .inactive : .active
+                            if !editMode.isEditing { selectedIDs.removeAll() }
+                        }
+                    }
+                }
+            }
+        }
+        .confirmationDialog(
+            deleteRequest?.ids == nil ? "清空全部历史？" : "删除选中记录？",
+            isPresented: Binding(
+                get: { deleteRequest != nil },
+                set: { if !$0 { deleteRequest = nil } }),
+            presenting: deleteRequest
+        ) { req in
+            Button("删除记录，保留视频文件", role: .destructive) { performDelete(req, alsoDeleteFiles: false) }
+            Button("删除记录并删除视频文件", role: .destructive) { performDelete(req, alsoDeleteFiles: true) }
+            Button("取消", role: .cancel) { deleteRequest = nil }
+        } message: { req in
+            Text(req.ids == nil
+                ? "将清空全部 \(records.count) 条记录。若选择删除文件，视频/音频也会从手机里移除（不可恢复）。"
+                : "将删除 \(req.ids?.count ?? 0) 条记录。若选择删除文件，对应视频/音频也会从手机里移除（不可恢复）。")
         }
         .sheet(isPresented: Binding(
             get: { previewURL != nil },
@@ -71,6 +143,30 @@ struct HistoryView: View {
         .onAppear { records = HistoryStore.shared.all() }
     }
 
+    // MARK: - 删除
+
+    private struct DeleteRequest: Identifiable {
+        let id = UUID()
+        let ids: Set<UUID>?   // nil 表示清空全部
+    }
+
+    private func toggle(_ id: UUID) {
+        if selectedIDs.contains(id) { selectedIDs.remove(id) } else { selectedIDs.insert(id) }
+    }
+
+    private func performDelete(_ req: DeleteRequest, alsoDeleteFiles: Bool) {
+        if let ids = req.ids {
+            HistoryStore.shared.remove(ids: ids, alsoDeleteFiles: alsoDeleteFiles)
+            selectedIDs.subtract(ids)
+        } else {
+            HistoryStore.shared.removeAll(alsoDeleteFiles: alsoDeleteFiles)
+            selectedIDs.removeAll()
+        }
+        records = HistoryStore.shared.all()
+        deleteRequest = nil
+        message = alsoDeleteFiles ? "已删除记录及本地文件" : "已删除记录（视频文件已保留在文件 App 里）"
+    }
+
     // MARK: - 输出文件行
 
     @ViewBuilder
@@ -90,7 +186,7 @@ struct HistoryView: View {
 
             Spacer()
 
-            if exists {
+            if exists && !editMode.isEditing {
                 Button {
                     previewURL = url
                 } label: {

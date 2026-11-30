@@ -152,6 +152,37 @@ final class HistoryStore {
         queue.sync { records }
     }
 
+    /// 删除指定记录。alsoDeleteFiles=true 时把记录里的输出文件一起从沙箱删除。
+    func remove(ids: Set<UUID>, alsoDeleteFiles: Bool = false) {
+        queue.sync(flags: .barrier) {
+            let targets = records.filter { ids.contains($0.id) }
+            if alsoDeleteFiles {
+                for r in targets {
+                    for path in r.outputFiles where !path.isEmpty {
+                        try? FileManager.default.removeItem(atPath: path)
+                    }
+                }
+            }
+            records.removeAll { ids.contains($0.id) }
+            persist()
+        }
+    }
+
+    /// 清空全部历史记录。alsoDeleteFiles=true 时同时删除所有输出文件。
+    func removeAll(alsoDeleteFiles: Bool = false) {
+        queue.sync(flags: .barrier) {
+            if alsoDeleteFiles {
+                for r in records {
+                    for path in r.outputFiles where !path.isEmpty {
+                        try? FileManager.default.removeItem(atPath: path)
+                    }
+                }
+            }
+            records.removeAll()
+            persist()
+        }
+    }
+
     func prune(keepLast: Int) {
         queue.sync(flags: .barrier) {
             if records.count > keepLast {
