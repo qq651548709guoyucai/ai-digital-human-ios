@@ -7,6 +7,12 @@ struct SettingsView: View {
     @State private var keyStatus: String = ""
     @State private var checking = false
 
+    // 任务取回：云端已经跑完、但 App 没拿到结果的任务，用任务号直接查回来
+    @State private var queryTaskID: String = ""
+    @State private var querying = false
+    @State private var queryMessage: String = ""
+    @State private var queryLinks: [String] = []
+
     /// 只读快照，用于展示
     private var cfg: AppConfig { configStore.config }
 
@@ -55,6 +61,36 @@ struct SettingsView: View {
 
                 if !keyStatus.isEmpty {
                     Text(keyStatus).font(.caption).foregroundColor(.secondary)
+                }
+            }
+
+            Section("按任务号取回结果") {
+                TextField("任务号，如 2127477668403433474", text: $queryTaskID)
+                    .keyboardType(.numberPad)
+                    .textInputAutocapitalization(.never)
+
+                Button {
+                    Task { await queryTask() }
+                } label: {
+                    HStack {
+                        if querying { ProgressView() }
+                        Text("查询")
+                    }
+                }
+                .disabled(querying || queryTaskID.trimmingCharacters(in: .whitespaces).isEmpty)
+
+                if !queryMessage.isEmpty {
+                    Text(queryMessage).font(.caption).foregroundColor(.secondary)
+                }
+
+                ForEach(queryLinks, id: \.self) { link in
+                    if let u = URL(string: link) {
+                        Link(destination: u) {
+                            Text(u.lastPathComponent.isEmpty ? link : u.lastPathComponent)
+                                .lineLimit(1)
+                                .font(.caption)
+                        }
+                    }
                 }
             }
 
@@ -123,5 +159,37 @@ struct SettingsView: View {
             endpoints: eps)
         let (ok, msg) = await client.checkAPIKey()
         keyStatus = (ok ? "✅ " : "❌ ") + msg
+    }
+
+    /// 按任务号直接查云端状态与输出文件（v2 优先）
+    private func queryTask() async {
+        querying = true
+        queryMessage = ""
+        queryLinks = []
+        defer { querying = false }
+
+        let id = queryTaskID.trimmingCharacters(in: .whitespaces)
+        guard !cfg.api.apiKey.trimmingCharacters(in: .whitespaces).isEmpty else {
+            queryMessage = "❌ 请先填写 API Key"
+            return
+        }
+        let eps = (cfg.api.backend == "local" && !cfg.api.local.endpoints.isEmpty)
+            ? cfg.api.local.endpoints : registry.config.api.endpoints
+        let client = APIClient(
+            apiKey: cfg.api.apiKey,
+            baseURL: cfg.api.backend == "local" ? cfg.api.local.baseURL : cfg.api.baseURL,
+            endpoints: eps)
+
+        do {
+            let r = try await client.getOutputs(taskID: id)
+            var text = "状态：\(r.status.rawValue)"
+            if let reason = r.failedReason, !reason.isEmpty { text += "（\(reason)）" }
+            if r.status == .success && r.outputs.isEmpty { text += "，但云端没有返回文件" }
+            if !r.outputs.isEmpty { text += "，\(r.outputs.count) 个输出" }
+            queryMessage = text
+            queryLinks = r.outputs.map { $0.fileUrl }
+        } catch {
+            queryMessage = "❌ 查询失败：\(error.localizedDescription)"
+        }
     }
 }

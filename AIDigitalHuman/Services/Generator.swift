@@ -370,6 +370,8 @@ final class Generator: ObservableObject {
         let deadline = Date().addingTimeInterval(Double(effectiveTimeout))
         var netErrors = 0
         var polls = 0
+        var emptySuccess = 0
+        var lastSeen = ""
         while true {
             if Task.isCancelled { throw APIError.cancelled }
             if Date() > deadline {
@@ -377,9 +379,20 @@ final class Generator: ObservableObject {
             }
             do {
                 let r = try await client.getOutputs(taskID: taskID)
+                if r.status.rawValue != lastSeen {
+                    lastSeen = r.status.rawValue
+                    appendLog("\(label)状态：\(lastSeen)")
+                }
                 switch r.status {
                 case .success:
-                    return r.outputs
+                    if r.outputs.isEmpty {
+                        // 已成功但输出地址还没就绪，再等几轮
+                        emptySuccess += 1
+                        progressText = "\(label)：已完成，等待输出地址"
+                        if emptySuccess >= 6 { return [] }
+                    } else {
+                        return r.outputs
+                    }
                 case .failed:
                     throw APIError.network("\(label)任务失败：\(r.failedReason ?? "未知原因")")
                 case .cancelled:

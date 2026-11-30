@@ -32,6 +32,33 @@ struct OutputItem: Codable, Identifiable {
     var nodeId: String = ""
     var consumeCoins: String = ""
     var id: String { fileUrl }
+
+    init(fileUrl: String, fileType: String = "", taskCostTime: String = "",
+         nodeId: String = "", consumeCoins: String = "") {
+        self.fileUrl = fileUrl
+        self.fileType = fileType
+        self.taskCostTime = taskCostTime
+        self.nodeId = nodeId
+        self.consumeCoins = consumeCoins
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case fileUrl, url, fileType, outputType, taskCostTime, nodeId, consumeCoins
+    }
+
+    /// v1 输出用 fileUrl/fileType，v2 输出用 url/outputType，两种都兼容。
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let v1 = try? c.decode(String.self, forKey: .fileUrl)
+        let v2 = try? c.decode(String.self, forKey: .url)
+        self.fileUrl = v1 ?? v2 ?? ""
+        let t1 = try? c.decode(String.self, forKey: .fileType)
+        let t2 = try? c.decode(String.self, forKey: .outputType)
+        self.fileType = t1 ?? t2 ?? ""
+        self.taskCostTime = (try? c.decode(String.self, forKey: .taskCostTime)) ?? ""
+        self.nodeId = (try? c.decode(String.self, forKey: .nodeId)) ?? ""
+        self.consumeCoins = (try? c.decode(String.self, forKey: .consumeCoins)) ?? ""
+    }
 }
 
 // MARK: - 错误

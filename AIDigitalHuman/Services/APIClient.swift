@@ -218,7 +218,78 @@ final class APIClient {
 
     /// 查询结果。运行/排队中返回对应状态且 outputs 为空，不抛异常。
     /// outputs 接口的 data 直接就是输出数组，故单独解析，不走泛型 envelope。
+    /// v2 查询：POST /openapi/v2/query  { taskId }
+    /// 返回 { taskId, status, errorCode, errorMessage, results:[{url, outputType}] }
+    /// 由 v2 接口提交的任务，只能用这个接口查，v1 的 outputs 查不到。
+    private func queryV2(taskID: String) async throws -> TaskResult {
+        guard let u = URL(string: baseURL + "/openapi/v2/query") else {
+            throw APIError.invalidResponse("URL 非法: /openapi/v2/query")
+        }
+        var req = URLRequest(url: u)
+        req.httpMethod = "POST"
+        req.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["taskId": taskID], options: [])
+
+        let (data, resp) = try await session.data(for: req)
+        guard let http = resp as? HTTPURLResponse else {
+            throw APIError.invalidResponse("非 HTTP 响应")
+        }
+        guard http.statusCode == 200 else {
+            throw APIError.http(status: http.statusCode, body: String(data: data, encoding: .utf8) ?? "")
+        }
+        let raw = String(data: data, encoding: .utf8) ?? ""
+        guard let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
+            throw APIError.invalidResponse(raw)
+        }
+
+        let statusStr = ((obj["status"] as? String) ?? "").uppercased()
+        let errMsg = (obj["errorMessage"] as? String) ?? ""
+        var errCodeText = ""
+        if let s = obj["errorCode"] as? String { errCodeText = s }
+        else if let n = obj["errorCode"] as? NSNumber { errCodeText = n.intValue == 0 ? "" : n.stringValue }
+
+        let rows = (obj["results"] as? [[String: Any]]) ?? []
+        let outputs: [OutputItem] = rows.compactMap { d in
+            let link = (d["url"] as? String) ?? (d["fileUrl"] as? String) ?? ""
+            guard !link.isEmpty else { return nil }
+            let type = (d["outputType"] as? String) ?? (d["fileType"] as? String) ?? ""
+            return OutputItem(fileUrl: link, fileType: type)
+        }
+
+        switch statusStr {
+        case "SUCCESS":
+            return TaskResult(status: .success, outputs: outputs)
+        case "FAILED", "ERROR":
+            let reason = errMsg.isEmpty ? "任务执行失败" : errMsg
+            return TaskResult(status: .failed, failedReason: reason)
+        case "CANCELLED", "CANCELED":
+            return TaskResult(status: .cancelled)
+        case "QUEUED", "PENDING", "WAITING", "CREATED":
+            return TaskResult(status: .queued)
+        case "RUNNING", "PROCESSING":
+            return TaskResult(status: .running)
+        default:
+            if !errCodeText.isEmpty {
+                return TaskResult(status: .failed, failedReason: "\(errCodeText) \(errMsg)")
+            }
+            return TaskResult(status: .running)
+        }
+    }
+
+    /// 查询任务结果：先走 v2，接口不可用时回退 v1。
     func getOutputs(taskID: String) async throws -> TaskResult {
+        do {
+            return try await queryV2(taskID: taskID)
+        } catch APIError.http(let status, _) where status == 404 || status == 405 {
+            return try await outputsV1(taskID: taskID)
+        } catch APIError.invalidResponse {
+            return try await outputsV1(taskID: taskID)
+        }
+    }
+
+    /// v1 查询（兼容老任务）
+    func outputsV1(taskID: String) async throws -> TaskResult {
         var payload: [String: Any] = ["taskId": taskID, "apiKey": apiKey]
         var req = URLRequest(url: url(for: "outputs"))
         req.httpMethod = "POST"
