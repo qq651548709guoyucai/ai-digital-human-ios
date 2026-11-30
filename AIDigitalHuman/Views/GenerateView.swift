@@ -89,9 +89,9 @@ struct GenerateView: View {
                 }
 
                 if let model = selectedModel {
-                    // 动态参数表单
+                    // 动态参数表单（hidden 类型不显示，仅提交固定值）
                     VStack(alignment: .leading, spacing: 14) {
-                        ForEach(model.params) { p in
+                        ForEach(model.params.filter { $0.type != "hidden" }) { p in
                             paramRow(p)
                         }
                     }

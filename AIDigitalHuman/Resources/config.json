@@ -3,7 +3,7 @@
   "_comment": "运行配置。backend 选择 runninghub 或 local；local 用于切换到本地/自建 API。api_key 当前为占位文本,需填入真实 RunningHub Key。",
   "api": {
     "backend": "runninghub",
-    "api_key": "在此填入你的 RunningHub API Key",
+    "api_key": "",
     "base_url": "https://www.runninghub.cn",
     "instance_type": "plus",
     "local": {
@@ -20,9 +20,18 @@
     }
   },
   "polling": {
-    "normal": { "interval_sec": 5, "timeout_sec": 900 },
-    "video": { "interval_sec": 10, "timeout_sec": 3600 },
-    "tts": { "interval_sec": 3, "timeout_sec": 600 }
+    "normal": {
+      "interval_sec": 5,
+      "timeout_sec": 900
+    },
+    "video": {
+      "interval_sec": 10,
+      "timeout_sec": 3600
+    },
+    "tts": {
+      "interval_sec": 3,
+      "timeout_sec": 600
+    }
   },
   "output": {
     "directory": "./outputs",
@@ -39,8 +48,8 @@
     "delay_enabled": false,
     "delay_minutes": 0,
     "large_motion": {
-      "prompt": "自然的表情和轻微的头部动作,保持人物主体稳定",
-      "frame_rate": 24,
+      "prompt": "上半身近景，温柔女生，小幅克制动作，表情柔和浅笑，手部动作小幅度，神态轻快生活化。|",
+      "frame_rate": 25,
       "seed": -1
     }
   },

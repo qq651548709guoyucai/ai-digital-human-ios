@@ -1,6 +1,5 @@
 {
   "schema_version": "2.0",
-  "_comment": "模型注册表。新增/替换模型只改本文件,无需改代码。app_id/workflow_id 中的 REPLACE_ME_* 为占位符,需到对应 RunningHub AI应用/工作流详情页复制 API 示例里的真实 ID 后替换。",
   "api": {
     "base_url": "https://www.runninghub.cn",
     "endpoints": {
@@ -12,279 +11,642 @@
       "cancel": "/task/openapi/cancel"
     },
     "auth": "bearer",
-    "instance_types": ["default", "plus", "ultra"]
+    "instance_types": [
+      "default",
+      "plus",
+      "ultra"
+    ]
   },
   "categories": {
-    "tts": { "label": "语音克隆 / TTS", "order": 1 },
-    "digital_human": { "label": "数字人对口型", "order": 2 },
-    "other": { "label": "自定义工作流", "order": 3 }
+    "tts": {
+      "label": "语音克隆 / TTS",
+      "order": 1
+    },
+    "digital_human": {
+      "label": "数字人对口型",
+      "order": 2
+    },
+    "other": {
+      "label": "自定义工作流",
+      "order": 3
+    }
   },
   "models": [
     {
       "id": "tts",
-      "name": "语音克隆 A",
+      "name": "IndexTTS V2 · 带情绪声音克隆",
       "category": "tts",
       "kind": "ai_app",
-      "app_id": "REPLACE_ME_TTS_A",
+      "app_id": "2006238665671974913",
       "enabled": true,
       "instance_type": "plus",
       "params": [
-        { "key": "text", "label": "配音文案", "type": "textarea", "node_id": "314", "field_name": "prompt", "required": true },
-        { "key": "ref_audio", "label": "参考音频", "type": "audio", "node_id": "125", "field_name": "audio", "required": true }
+        {
+          "key": "text",
+          "label": "配音文案",
+          "type": "textarea",
+          "node_id": "5",
+          "field_name": "value",
+          "required": true
+        },
+        {
+          "key": "reference_audio",
+          "label": "参考音色",
+          "type": "audio",
+          "node_id": "4",
+          "field_name": "audio",
+          "required": true
+        }
       ]
     },
     {
       "id": "tts_b",
-      "name": "语音克隆 B",
+      "name": "音频克隆 B",
       "category": "tts",
       "kind": "ai_app",
-      "app_id": "REPLACE_ME_TTS_B",
+      "app_id": "1971253068945932290",
       "enabled": true,
       "instance_type": "plus",
       "params": [
-        { "key": "text", "label": "配音文案", "type": "textarea", "node_id": "314", "field_name": "prompt", "required": true },
-        { "key": "ref_audio", "label": "参考音频", "type": "audio", "node_id": "125", "field_name": "audio", "required": true }
+        {
+          "key": "text",
+          "label": "配音文案",
+          "type": "textarea",
+          "node_id": "49",
+          "field_name": "text",
+          "required": true
+        },
+        {
+          "key": "reference_audio",
+          "label": "参考音色",
+          "type": "audio",
+          "node_id": "46",
+          "field_name": "audio",
+          "required": true
+        }
       ]
     },
     {
       "id": "tts_c",
-      "name": "语音克隆 C",
+      "name": "音频克隆 C · 含情感",
       "category": "tts",
       "kind": "ai_app",
-      "app_id": "REPLACE_ME_TTS_C",
+      "app_id": "1965684535247650818",
       "enabled": true,
       "instance_type": "plus",
       "params": [
-        { "key": "text", "label": "配音文案", "type": "textarea", "node_id": "314", "field_name": "prompt", "required": true },
-        { "key": "ref_audio", "label": "参考音频", "type": "audio", "node_id": "125", "field_name": "audio", "required": true }
+        {
+          "key": "text",
+          "label": "配音文案",
+          "type": "textarea",
+          "node_id": "6",
+          "field_name": "text",
+          "required": true
+        },
+        {
+          "key": "reference_audio",
+          "label": "参考音色",
+          "type": "audio",
+          "node_id": "9",
+          "field_name": "audio",
+          "required": true
+        },
+        {
+          "key": "emotion",
+          "label": "情感（固定）",
+          "type": "hidden",
+          "node_id": "17",
+          "field_name": "text",
+          "default": "自然的"
+        }
       ]
     },
     {
       "id": "tts_d",
-      "name": "语音克隆 D",
+      "name": "音频克隆 D · IndexTTS2",
       "category": "tts",
       "kind": "ai_app",
-      "app_id": "REPLACE_ME_TTS_D",
+      "app_id": "1901525187215663106",
       "enabled": true,
       "instance_type": "plus",
       "params": [
-        { "key": "text", "label": "配音文案", "type": "textarea", "node_id": "314", "field_name": "prompt", "required": true },
-        { "key": "ref_audio", "label": "参考音频", "type": "audio", "node_id": "125", "field_name": "audio", "required": true }
+        {
+          "key": "text",
+          "label": "配音文案",
+          "type": "textarea",
+          "node_id": "16",
+          "field_name": "text",
+          "required": true
+        },
+        {
+          "key": "reference_audio",
+          "label": "参考音色",
+          "type": "audio",
+          "node_id": "13",
+          "field_name": "audio",
+          "required": true
+        }
       ]
     },
     {
       "id": "tts_e",
-      "name": "语音克隆 E",
+      "name": "音频克隆 E",
       "category": "tts",
-      "kind": "workflow",
-      "workflow_id": "REPLACE_ME_TTS_E_WF",
+      "kind": "ai_app",
+      "app_id": "2042451671699165185",
       "enabled": true,
       "instance_type": "plus",
       "params": [
-        { "key": "text", "label": "配音文案", "type": "textarea", "node_id": "314", "field_name": "prompt", "required": true },
-        { "key": "ref_audio", "label": "参考音频", "type": "audio", "node_id": "125", "field_name": "audio", "required": true }
+        {
+          "key": "text",
+          "label": "配音文案",
+          "type": "textarea",
+          "node_id": "4",
+          "field_name": "value",
+          "required": true
+        },
+        {
+          "key": "reference_audio",
+          "label": "参考音色",
+          "type": "audio",
+          "node_id": "2",
+          "field_name": "audio",
+          "required": true
+        }
       ]
     },
     {
       "id": "tts_f",
-      "name": "语音克隆 F",
+      "name": "音频克隆 F · 多声线口播",
       "category": "tts",
-      "kind": "workflow",
-      "workflow_id": "REPLACE_ME_TTS_F_WF",
+      "kind": "ai_app",
+      "app_id": "2108167048638582785",
       "enabled": true,
       "instance_type": "plus",
       "params": [
-        { "key": "text", "label": "配音文案", "type": "textarea", "node_id": "314", "field_name": "prompt", "required": true },
-        { "key": "ref_audio", "label": "参考音频", "type": "audio", "node_id": "125", "field_name": "audio", "required": true }
+        {
+          "key": "text",
+          "label": "配音文案",
+          "type": "textarea",
+          "node_id": "26",
+          "field_name": "value",
+          "required": true
+        },
+        {
+          "key": "reference_audio",
+          "label": "参考音色",
+          "type": "audio",
+          "node_id": "64",
+          "field_name": "audio",
+          "required": true
+        }
       ]
     },
     {
       "id": "tts_g",
-      "name": "语音克隆 G",
+      "name": "音频克隆 G",
       "category": "tts",
-      "kind": "workflow",
-      "workflow_id": "REPLACE_ME_TTS_G_WF",
+      "kind": "ai_app",
+      "app_id": "2077594728551510018",
       "enabled": true,
       "instance_type": "plus",
       "params": [
-        { "key": "text", "label": "配音文案", "type": "textarea", "node_id": "314", "field_name": "prompt", "required": true },
-        { "key": "ref_audio", "label": "参考音频", "type": "audio", "node_id": "125", "field_name": "audio", "required": true }
+        {
+          "key": "text",
+          "label": "配音文案",
+          "type": "textarea",
+          "node_id": "3",
+          "field_name": "text",
+          "required": true
+        },
+        {
+          "key": "reference_audio",
+          "label": "参考音色",
+          "type": "audio",
+          "node_id": "20",
+          "field_name": "audio",
+          "required": true
+        }
       ]
     },
     {
       "id": "tts_h",
-      "name": "语音克隆 H",
+      "name": "音频克隆 H",
       "category": "tts",
-      "kind": "workflow",
-      "workflow_id": "REPLACE_ME_TTS_H_WF",
+      "kind": "ai_app",
+      "app_id": "2076970099931697153",
       "enabled": true,
       "instance_type": "plus",
       "params": [
-        { "key": "text", "label": "配音文案", "type": "textarea", "node_id": "314", "field_name": "prompt", "required": true },
-        { "key": "ref_audio", "label": "参考音频", "type": "audio", "node_id": "125", "field_name": "audio", "required": true }
+        {
+          "key": "text",
+          "label": "配音文案",
+          "type": "textarea",
+          "node_id": "47",
+          "field_name": "prompt",
+          "required": true
+        },
+        {
+          "key": "reference_audio",
+          "label": "参考音色",
+          "type": "audio",
+          "node_id": "46",
+          "field_name": "audio",
+          "required": true
+        }
       ]
     },
-
     {
       "id": "dh_small",
-      "name": "数字人 · 小幅动作",
+      "name": "数字人 · 动作偏小 A",
       "category": "digital_human",
       "kind": "ai_app",
-      "app_id": "REPLACE_ME_DH_SMALL",
+      "app_id": "2075943009702731777",
       "enabled": true,
       "instance_type": "plus",
       "params": [
-        { "key": "reference_image", "label": "参考图片", "type": "image", "node_id": "180", "field_name": "image", "required": true },
-        { "key": "audio", "label": "驱动音频", "type": "audio", "node_id": "6", "field_name": "audio", "required": true }
+        {
+          "key": "reference_image",
+          "label": "数字人参考图片",
+          "type": "image",
+          "node_id": "180",
+          "field_name": "image",
+          "required": true
+        },
+        {
+          "key": "audio",
+          "label": "驱动音频",
+          "type": "audio",
+          "node_id": "6",
+          "field_name": "audio",
+          "required": true
+        }
       ]
     },
     {
-      "id": "dh_small_mid",
-      "name": "数字人 · 中小幅动作",
+      "id": "dh_small_b",
+      "name": "数字人 · 动作偏小 B",
       "category": "digital_human",
       "kind": "ai_app",
-      "app_id": "REPLACE_ME_DH_SMALL_MID",
+      "app_id": "2080183083915108353",
       "enabled": true,
       "instance_type": "plus",
       "params": [
-        { "key": "reference_image", "label": "参考图片", "type": "image", "node_id": "180", "field_name": "image", "required": true },
-        { "key": "audio", "label": "驱动音频", "type": "audio", "node_id": "6", "field_name": "audio", "required": true }
+        {
+          "key": "reference_image",
+          "label": "数字人参考图片",
+          "type": "image",
+          "node_id": "180",
+          "field_name": "image",
+          "required": true
+        },
+        {
+          "key": "audio",
+          "label": "驱动音频",
+          "type": "audio",
+          "node_id": "6",
+          "field_name": "audio",
+          "required": true
+        }
       ]
     },
     {
-      "id": "dh_mid",
-      "name": "数字人 · 中幅动作",
+      "id": "dh_small_c",
+      "name": "数字人 · 动作偏小 C",
       "category": "digital_human",
       "kind": "ai_app",
-      "app_id": "REPLACE_ME_DH_MID",
+      "app_id": "2078847591189667841",
       "enabled": true,
       "instance_type": "plus",
       "params": [
-        { "key": "reference_image", "label": "参考图片", "type": "image", "node_id": "180", "field_name": "image", "required": true },
-        { "key": "audio", "label": "驱动音频", "type": "audio", "node_id": "6", "field_name": "audio", "required": true }
+        {
+          "key": "reference_image",
+          "label": "数字人参考图片",
+          "type": "image",
+          "node_id": "180",
+          "field_name": "image",
+          "required": true
+        },
+        {
+          "key": "audio",
+          "label": "驱动音频",
+          "type": "audio",
+          "node_id": "6",
+          "field_name": "audio",
+          "required": true
+        }
       ]
     },
     {
-      "id": "dh_large",
-      "name": "数字人 · 大幅动作",
+      "id": "dh_small_d",
+      "name": "数字人 · 动作偏小 D",
       "category": "digital_human",
       "kind": "ai_app",
-      "app_id": "REPLACE_ME_DH_LARGE",
+      "app_id": "2079478851536777217",
       "enabled": true,
       "instance_type": "plus",
       "params": [
-        { "key": "reference_image", "label": "参考图片", "type": "image", "node_id": "180", "field_name": "image", "required": true },
-        { "key": "audio", "label": "驱动音频", "type": "audio", "node_id": "6", "field_name": "audio", "required": true },
-        { "key": "prompt", "label": "动作描述", "type": "textarea", "node_id": "314", "field_name": "prompt", "default_from": "generation.large_motion.prompt", "required": false }
+        {
+          "key": "reference_image",
+          "label": "数字人参考图片",
+          "type": "image",
+          "node_id": "180",
+          "field_name": "image",
+          "required": true
+        },
+        {
+          "key": "audio",
+          "label": "驱动音频",
+          "type": "audio",
+          "node_id": "6",
+          "field_name": "audio",
+          "required": true
+        }
       ]
     },
     {
-      "id": "dh_small_wf",
-      "name": "数字人 · 小幅(工作流)",
+      "id": "dh_small_e",
+      "name": "数字人 · 动作偏小 E",
       "category": "digital_human",
-      "kind": "workflow",
-      "workflow_id": "REPLACE_ME_DH_SMALL_WF",
+      "kind": "ai_app",
+      "app_id": "2079637835744894978",
       "enabled": true,
       "instance_type": "plus",
       "params": [
-        { "key": "image", "label": "参考图片", "type": "image", "node_id": "284", "field_name": "image", "required": true },
-        { "key": "audio", "label": "驱动音频", "type": "audio", "node_id": "125", "field_name": "audio", "required": true },
-        { "key": "prompt", "label": "动作描述", "type": "textarea", "node_id": "314", "field_name": "prompt", "required": false },
-        { "key": "value", "label": "时长/缩放", "type": "text", "node_id": "312", "field_name": "value", "required": false },
-        { "key": "frame_rate", "label": "帧率", "type": "integer", "node_id": "341", "field_name": "frame_rate", "default": 24, "required": false },
-        { "key": "seed", "label": "随机种子", "type": "integer", "node_id": "128", "field_name": "seed", "default": -1, "required": false }
+        {
+          "key": "reference_image",
+          "label": "数字人参考图片",
+          "type": "image",
+          "node_id": "180",
+          "field_name": "image",
+          "required": true
+        },
+        {
+          "key": "audio",
+          "label": "驱动音频",
+          "type": "audio",
+          "node_id": "6",
+          "field_name": "audio",
+          "required": true
+        }
       ]
     },
     {
-      "id": "dh_small_mid_wf",
-      "name": "数字人 · 中小幅(工作流)",
+      "id": "dh_ms_a",
+      "name": "数字人 · 动作偏中小 A",
       "category": "digital_human",
-      "kind": "workflow",
-      "workflow_id": "REPLACE_ME_DH_SMALL_MID_WF",
+      "kind": "ai_app",
+      "app_id": "2079612419088928770",
       "enabled": true,
       "instance_type": "plus",
       "params": [
-        { "key": "image", "label": "参考图片", "type": "image", "node_id": "284", "field_name": "image", "required": true },
-        { "key": "audio", "label": "驱动音频", "type": "audio", "node_id": "125", "field_name": "audio", "required": true },
-        { "key": "prompt", "label": "动作描述", "type": "textarea", "node_id": "314", "field_name": "prompt", "required": false },
-        { "key": "value", "label": "时长/缩放", "type": "text", "node_id": "312", "field_name": "value", "required": false },
-        { "key": "frame_rate", "label": "帧率", "type": "integer", "node_id": "341", "field_name": "frame_rate", "default": 24, "required": false },
-        { "key": "seed", "label": "随机种子", "type": "integer", "node_id": "128", "field_name": "seed", "default": -1, "required": false }
+        {
+          "key": "reference_image",
+          "label": "数字人参考图片",
+          "type": "image",
+          "node_id": "180",
+          "field_name": "image",
+          "required": true
+        },
+        {
+          "key": "audio",
+          "label": "驱动音频",
+          "type": "audio",
+          "node_id": "6",
+          "field_name": "audio",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "dh_ms_b",
+      "name": "数字人 · 动作偏中小 B",
+      "category": "digital_human",
+      "kind": "ai_app",
+      "app_id": "2080166410617184257",
+      "enabled": true,
+      "instance_type": "plus",
+      "params": [
+        {
+          "key": "reference_image",
+          "label": "数字人参考图片",
+          "type": "image",
+          "node_id": "180",
+          "field_name": "image",
+          "required": true
+        },
+        {
+          "key": "audio",
+          "label": "驱动音频",
+          "type": "audio",
+          "node_id": "6",
+          "field_name": "audio",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "dh_ms_c",
+      "name": "数字人 · 动作偏中小 C",
+      "category": "digital_human",
+      "kind": "ai_app",
+      "app_id": "2077302359335723009",
+      "enabled": true,
+      "instance_type": "plus",
+      "params": [
+        {
+          "key": "reference_image",
+          "label": "数字人参考图片",
+          "type": "image",
+          "node_id": "180",
+          "field_name": "image",
+          "required": true
+        },
+        {
+          "key": "audio",
+          "label": "驱动音频",
+          "type": "audio",
+          "node_id": "6",
+          "field_name": "audio",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "dh_mid_b",
+      "name": "数字人 · 动作偏中 B",
+      "category": "digital_human",
+      "kind": "ai_app",
+      "app_id": "2080350626017538049",
+      "enabled": true,
+      "instance_type": "plus",
+      "params": [
+        {
+          "key": "reference_image",
+          "label": "数字人参考图片",
+          "type": "image",
+          "node_id": "180",
+          "field_name": "image",
+          "required": true
+        },
+        {
+          "key": "audio",
+          "label": "驱动音频",
+          "type": "audio",
+          "node_id": "6",
+          "field_name": "audio",
+          "required": true
+        }
       ]
     },
     {
       "id": "dh_mid_wf",
-      "name": "数字人 · 中幅(工作流)",
+      "name": "数字人 · 动作偏中 A（工作流）",
       "category": "digital_human",
       "kind": "workflow",
-      "workflow_id": "REPLACE_ME_DH_MID_WF",
+      "workflow_id": "2080562016149921794",
       "enabled": true,
       "instance_type": "plus",
       "params": [
-        { "key": "image", "label": "参考图片", "type": "image", "node_id": "284", "field_name": "image", "required": true },
-        { "key": "audio", "label": "驱动音频", "type": "audio", "node_id": "125", "field_name": "audio", "required": true },
-        { "key": "prompt", "label": "动作描述", "type": "textarea", "node_id": "314", "field_name": "prompt", "required": false },
-        { "key": "value", "label": "时长/缩放", "type": "text", "node_id": "312", "field_name": "value", "required": false },
-        { "key": "frame_rate", "label": "帧率", "type": "integer", "node_id": "341", "field_name": "frame_rate", "default": 24, "required": false },
-        { "key": "seed", "label": "随机种子", "type": "integer", "node_id": "128", "field_name": "seed", "default": -1, "required": false }
+        {
+          "key": "reference_image",
+          "label": "数字人参考图片",
+          "type": "image",
+          "node_id": "284",
+          "field_name": "image",
+          "required": true
+        },
+        {
+          "key": "audio",
+          "label": "驱动音频",
+          "type": "audio",
+          "node_id": "125",
+          "field_name": "audio",
+          "required": true
+        },
+        {
+          "key": "prompt",
+          "label": "提示词",
+          "type": "textarea",
+          "node_id": "314",
+          "field_name": "prompt",
+          "default": "上半身近景，温柔女生，小幅克制动作，表情柔和浅笑，手部动作小幅度，神态轻快生活化。|"
+        },
+        {
+          "key": "scale_length",
+          "label": "缩放尺寸",
+          "type": "text",
+          "node_id": "312",
+          "field_name": "value",
+          "default": "832"
+        },
+        {
+          "key": "frame_rate",
+          "label": "帧率",
+          "type": "integer",
+          "node_id": "341",
+          "field_name": "frame_rate",
+          "default_from": "generation.large_motion.frame_rate"
+        },
+        {
+          "key": "seed",
+          "label": "随机种子（-1 随机）",
+          "type": "integer",
+          "node_id": "128",
+          "field_name": "seed",
+          "default_from": "generation.large_motion.seed"
+        }
       ]
     },
     {
       "id": "dh_large_wf",
-      "name": "数字人 · 大幅(工作流)",
+      "name": "数字人 · 动作偏大（工作流）",
       "category": "digital_human",
       "kind": "workflow",
-      "workflow_id": "REPLACE_ME_DH_LARGE_WF",
+      "workflow_id": "2080224682384642050",
       "enabled": true,
       "instance_type": "plus",
       "params": [
-        { "key": "image", "label": "参考图片", "type": "image", "node_id": "284", "field_name": "image", "required": true },
-        { "key": "audio", "label": "驱动音频", "type": "audio", "node_id": "125", "field_name": "audio", "required": true },
-        { "key": "prompt", "label": "动作描述", "type": "textarea", "node_id": "314", "field_name": "prompt", "default_from": "generation.large_motion.prompt", "required": false },
-        { "key": "value", "label": "时长/缩放", "type": "text", "node_id": "312", "field_name": "value", "required": false },
-        { "key": "frame_rate", "label": "帧率", "type": "integer", "node_id": "341", "field_name": "frame_rate", "default_from": "generation.large_motion.frame_rate", "default": 24, "required": false },
-        { "key": "seed", "label": "随机种子", "type": "integer", "node_id": "128", "field_name": "seed", "default_from": "generation.large_motion.seed", "default": -1, "required": false }
+        {
+          "key": "reference_image",
+          "label": "数字人参考图片",
+          "type": "image",
+          "node_id": "284",
+          "field_name": "image",
+          "required": true
+        },
+        {
+          "key": "audio",
+          "label": "驱动音频",
+          "type": "audio",
+          "node_id": "125",
+          "field_name": "audio",
+          "required": true
+        },
+        {
+          "key": "prompt",
+          "label": "提示词",
+          "type": "textarea",
+          "node_id": "314",
+          "field_name": "prompt",
+          "default": "上半身近景，温柔女生，小幅克制动作，表情柔和浅笑，手部动作小幅度，神态轻快生活化。|"
+        },
+        {
+          "key": "scale_length",
+          "label": "缩放尺寸",
+          "type": "text",
+          "node_id": "312",
+          "field_name": "value",
+          "default": "832"
+        },
+        {
+          "key": "frame_rate",
+          "label": "帧率",
+          "type": "integer",
+          "node_id": "341",
+          "field_name": "frame_rate",
+          "default_from": "generation.large_motion.frame_rate"
+        },
+        {
+          "key": "seed",
+          "label": "随机种子（-1 随机）",
+          "type": "integer",
+          "node_id": "128",
+          "field_name": "seed",
+          "default_from": "generation.large_motion.seed"
+        }
       ]
     },
-    {
-      "id": "dh_lite",
-      "name": "数字人 · 轻量快速",
-      "category": "digital_human",
-      "kind": "ai_app",
-      "app_id": "REPLACE_ME_DH_LITE",
-      "enabled": true,
-      "instance_type": "default",
-      "params": [
-        { "key": "reference_image", "label": "参考图片", "type": "image", "node_id": "180", "field_name": "image", "required": true },
-        { "key": "audio", "label": "驱动音频", "type": "audio", "node_id": "6", "field_name": "audio", "required": true }
-      ]
-    },
-    {
-      "id": "dh_hd",
-      "name": "数字人 · 高清",
-      "category": "digital_human",
-      "kind": "ai_app",
-      "app_id": "REPLACE_ME_DH_HD",
-      "enabled": true,
-      "instance_type": "ultra",
-      "params": [
-        { "key": "reference_image", "label": "参考图片", "type": "image", "node_id": "180", "field_name": "image", "required": true },
-        { "key": "audio", "label": "驱动音频", "type": "audio", "node_id": "6", "field_name": "audio", "required": true }
-      ]
-    },
-
     {
       "id": "custom_workflow",
-      "name": "自定义工作流模板",
+      "name": "自定义工作流",
       "category": "other",
       "kind": "workflow",
       "workflow_id": "REPLACE_ME_CUSTOM_WF",
-      "enabled": false,
+      "enabled": true,
       "instance_type": "plus",
       "params": [
-        { "key": "image", "label": "输入图片", "type": "image", "node_id": "284", "field_name": "image", "required": false },
-        { "key": "prompt", "label": "提示词", "type": "textarea", "node_id": "314", "field_name": "prompt", "required": false },
-        { "key": "seed", "label": "随机种子", "type": "integer", "node_id": "128", "field_name": "seed", "default": -1, "required": false }
+        {
+          "key": "reference_image",
+          "label": "参考图片",
+          "type": "image",
+          "node_id": "",
+          "field_name": "image"
+        },
+        {
+          "key": "audio",
+          "label": "音频",
+          "type": "audio",
+          "node_id": "",
+          "field_name": "audio"
+        },
+        {
+          "key": "text",
+          "label": "提示词/文案",
+          "type": "textarea",
+          "node_id": "",
+          "field_name": "text"
+        }
       ]
     }
   ]

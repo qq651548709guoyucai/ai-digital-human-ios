@@ -109,24 +109,69 @@ final class APIClient {
 
     // MARK: - 建任务
 
-    func runAIApp(appID: String, nodes: [NodeInfo], instanceType: String) async throws -> String {
-        let env: ApiEnvelope<FlexibleData> = try await postJSON(
-            "ai_app_run",
-            body: ["webappId": appID, "nodeInfoList": nodesAsDicts(nodes), "instanceType": instanceType])
-        guard env.code == 0, let taskId = env.data?.taskId else {
-            throw APIError.code(env.code, env.msg)
+    /// v2 执行接口：POST {base}/openapi/v2/run/ai-app/{appId}
+    /// 与原程序一致的调用方式（路径里带 ID，Body 只放 nodeInfoList）。
+    private func postV2<T: Decodable>(_ path: String, body: [String: Any]) async throws -> ApiEnvelope<T> {
+        guard let u = URL(string: baseURL + path) else {
+            throw APIError.invalidResponse("URL 非法: \(path)")
         }
-        return taskId
+        var req = URLRequest(url: u)
+        req.httpMethod = "POST"
+        req.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: body, options: [])
+
+        let (data, resp) = try await session.data(for: req)
+        guard let http = resp as? HTTPURLResponse else {
+            throw APIError.invalidResponse("非 HTTP 响应")
+        }
+        guard http.statusCode == 200 else {
+            throw APIError.http(status: http.statusCode, body: String(data: data, encoding: .utf8) ?? "")
+        }
+        do {
+            return try decoder.decode(ApiEnvelope<T>.self, from: data)
+        } catch {
+            throw APIError.invalidResponse(String(data: data, encoding: .utf8) ?? error.localizedDescription)
+        }
+    }
+
+    func runAIApp(appID: String, nodes: [NodeInfo], instanceType: String) async throws -> String {
+        let body: [String: Any] = ["nodeInfoList": nodesAsDicts(nodes), "instanceType": instanceType]
+        do {
+            let env: ApiEnvelope<FlexibleData> = try await postV2("/openapi/v2/run/ai-app/\(appID)", body: body)
+            guard env.code == 0, let taskId = env.data?.taskId else {
+                throw APIError.code(env.code, env.msg)
+            }
+            return taskId
+        } catch APIError.http(let status, _) where status == 404 || status == 405 {
+            // 老站点没有 v2 路由时回退到 v1
+            let env: ApiEnvelope<FlexibleData> = try await postJSON(
+                "ai_app_run",
+                body: ["webappId": appID, "nodeInfoList": nodesAsDicts(nodes), "instanceType": instanceType])
+            guard env.code == 0, let taskId = env.data?.taskId else {
+                throw APIError.code(env.code, env.msg)
+            }
+            return taskId
+        }
     }
 
     func runWorkflow(workflowID: String, nodes: [NodeInfo], instanceType: String) async throws -> String {
-        let env: ApiEnvelope<FlexibleData> = try await postJSON(
-            "workflow_run",
-            body: ["workflowId": workflowID, "nodeInfoList": nodesAsDicts(nodes), "instanceType": instanceType])
-        guard env.code == 0, let taskId = env.data?.taskId else {
-            throw APIError.code(env.code, env.msg)
+        let body: [String: Any] = ["nodeInfoList": nodesAsDicts(nodes), "instanceType": instanceType]
+        do {
+            let env: ApiEnvelope<FlexibleData> = try await postV2("/openapi/v2/run/workflow/\(workflowID)", body: body)
+            guard env.code == 0, let taskId = env.data?.taskId else {
+                throw APIError.code(env.code, env.msg)
+            }
+            return taskId
+        } catch APIError.http(let status, _) where status == 404 || status == 405 {
+            let env: ApiEnvelope<FlexibleData> = try await postJSON(
+                "workflow_run",
+                body: ["workflowId": workflowID, "nodeInfoList": nodesAsDicts(nodes), "instanceType": instanceType])
+            guard env.code == 0, let taskId = env.data?.taskId else {
+                throw APIError.code(env.code, env.msg)
+            }
+            return taskId
         }
-        return taskId
     }
 
     // MARK: - 状态 / 结果 / 取消
