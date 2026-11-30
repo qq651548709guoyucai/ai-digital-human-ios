@@ -9,25 +9,32 @@ struct ContentView: View {
     var body: some View {
         TabView(selection: $tab) {
             NavigationStack {
-                GenerateView(registry: registry)
-                    .navigationTitle("生成")
+                OneShotView(registry: registry)
+                    .navigationTitle("一键成片")
             }
-            .tabItem { Label("生成", systemImage: "wand.and.stars") }
+            .tabItem { Label("一键成片", systemImage: "wand.and.rays") }
             .tag(0)
+
+            NavigationStack {
+                GenerateView(registry: registry)
+                    .navigationTitle("分步生成")
+            }
+            .tabItem { Label("分步", systemImage: "wand.and.stars") }
+            .tag(1)
 
             NavigationStack {
                 HistoryView()
                     .navigationTitle("历史")
             }
             .tabItem { Label("历史", systemImage: "clock.arrow.circlepath") }
-            .tag(1)
+            .tag(2)
 
             NavigationStack {
                 SettingsView()
                     .navigationTitle("设置")
             }
             .tabItem { Label("设置", systemImage: "gearshape") }
-            .tag(2)
+            .tag(3)
         }
         .tint(.blue)
     }

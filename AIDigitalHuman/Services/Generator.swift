@@ -163,6 +163,215 @@ final class Generator: ObservableObject {
         return rid
     }
 
+    // MARK: - 一键成片：文案 → 语音克隆 → 数字人对口型 → 视频
+
+    /// 全自动串起来：先跑 TTS 拿音频，再把音频喂给数字人模型，最后下载视频。
+    func generateOneShot(digitalHuman inputDH: ModelSpec,
+                         tts inputTTS: ModelSpec,
+                         text: String,
+                         referenceAudio: URL,
+                         image: URL) async {
+        let dh = idStore.resolve(inputDH)
+        let ttsModel = idStore.resolve(inputTTS)
+
+        guard !dh.isPlaceholder, !ttsModel.isPlaceholder else {
+            appendLog("❌ 模型 ID 未配置，请先在「设置 → 模型 ID」里填写")
+            progressText = "缺少 ID"
+            return
+        }
+        let cfg = configStore.config
+        guard !cfg.api.apiKey.trimmingCharacters(in: .whitespaces).isEmpty else {
+            appendLog("❌ 请先在设置里填写 RunningHub API Key")
+            progressText = "缺少 Key"
+            return
+        }
+
+        isRunning = true
+        defer { isRunning = false }
+
+        let client = APIClient(
+            apiKey: cfg.api.apiKey,
+            baseURL: cfg.api.backend == "local" ? cfg.api.local.baseURL : cfg.api.baseURL,
+            endpoints: (cfg.api.backend == "local" && !cfg.api.local.endpoints.isEmpty)
+                ? cfg.api.local.endpoints : registry.config.api.endpoints
+        )
+
+        let recordID = UUID()
+        history.add(TaskRecord(modelID: dh.id, modelName: "一键成片 · \(dh.name)", status: "RUNNING"))
+        appendLog("=== 一键成片开始 ===")
+        appendLog("语音：\(ttsModel.name)")
+        appendLog("数字人：\(dh.name)")
+
+        // ① 上传参考音色
+        progressText = "① 上传参考音色"
+        appendLog("① 上传参考音色…")
+        let refName: String
+        do {
+            refName = try await client.upload(fileURL: referenceAudio).fileName
+        } catch {
+            appendLog("❌ 参考音色上传失败: \(error.localizedDescription)")
+            progressText = "上传失败"
+            history.update(id: recordID, status: "FAILED", error: "参考音色上传失败")
+            return
+        }
+
+        // ② 语音克隆
+        progressText = "② 合成语音"
+        appendLog("② 合成语音…")
+        let ttsValues = ["text": text, "reference_audio": refName]
+        let ttsNodes = buildNodes(model: ttsModel, values: ttsValues, cfg: cfg)
+        guard !ttsNodes.isEmpty else {
+            appendLog("❌ 语音参数为空，检查文案是否填写")
+            history.update(id: recordID, status: "FAILED", error: "语音参数为空")
+            return
+        }
+
+        let ttsTaskID: String
+        do {
+            ttsTaskID = try await submit(client: client, model: ttsModel, nodes: ttsNodes)
+        } catch {
+            appendLog("❌ 语音任务提交失败: \(error.localizedDescription)")
+            progressText = "提交失败"
+            history.update(id: recordID, status: "FAILED", error: error.localizedDescription)
+            return
+        }
+        appendLog("   语音任务: \(ttsTaskID)")
+
+        let audioOutputs: [OutputItem]
+        do {
+            audioOutputs = try await waitOutputs(client: client, taskID: ttsTaskID,
+                                                 policy: cfg.polling.tts, label: "语音")
+        } catch {
+            appendLog("❌ 语音合成失败: \(error.localizedDescription)")
+            progressText = "语音失败"
+            history.update(id: recordID, status: "FAILED", error: error.localizedDescription)
+            return
+        }
+        guard let audioOut = audioOutputs.first, let audioRemote = URL(string: audioOut.fileUrl) else {
+            appendLog("❌ 语音任务没有返回音频")
+            history.update(id: recordID, status: "FAILED", error: "无音频输出")
+            return
+        }
+        appendLog("✅ 语音完成: \(audioRemote.lastPathComponent)")
+
+        // ③ 把音频拉回本地再上传（RunningHub 节点只认本账号的 fileName）
+        progressText = "③ 回传音频"
+        let ext = audioRemote.pathExtension.isEmpty ? "mp3" : audioRemote.pathExtension
+        let localAudio = FileManager.default.temporaryDirectory
+            .appendingPathComponent("oneshot-\(UUID().uuidString).\(ext)")
+        do {
+            try await client.download(url: audioRemote, to: localAudio)
+        } catch {
+            appendLog("❌ 音频下载失败: \(error.localizedDescription)")
+            history.update(id: recordID, status: "FAILED", error: "音频下载失败")
+            return
+        }
+
+        let audioName: String
+        do {
+            audioName = try await client.upload(fileURL: localAudio).fileName
+        } catch {
+            appendLog("❌ 音频回传失败: \(error.localizedDescription)")
+            history.update(id: recordID, status: "FAILED", error: "音频回传失败")
+            return
+        }
+
+        // ④ 上传人像图
+        progressText = "④ 上传人像"
+        appendLog("④ 上传人像…")
+        let imageName: String
+        do {
+            imageName = try await client.upload(fileURL: image).fileName
+        } catch {
+            appendLog("❌ 人像上传失败: \(error.localizedDescription)")
+            history.update(id: recordID, status: "FAILED", error: "人像上传失败")
+            return
+        }
+
+        // ⑤ 数字人对口型
+        progressText = "⑤ 生成视频"
+        appendLog("⑤ 提交数字人任务…")
+        let dhValues = ["reference_image": imageName, "audio": audioName,
+                        "text": text, "prompt": cfg.generation.largeMotion.prompt]
+        let dhNodes = buildNodes(model: dh, values: dhValues, cfg: cfg)
+        let dhTaskID: String
+        do {
+            dhTaskID = try await submit(client: client, model: dh, nodes: dhNodes)
+        } catch {
+            appendLog("❌ 数字人任务提交失败: \(error.localizedDescription)")
+            progressText = "提交失败"
+            history.update(id: recordID, status: "FAILED", error: error.localizedDescription)
+            return
+        }
+        appendLog("   任务号: \(dhTaskID)")
+        history.update(id: recordID, status: "RUNNING", taskID: dhTaskID)
+
+        let videos: [OutputItem]
+        do {
+            videos = try await waitOutputs(client: client, taskID: dhTaskID,
+                                           policy: pollPolicy(model: dh, cfg: cfg), label: "视频")
+        } catch {
+            appendLog("❌ 视频生成失败: \(error.localizedDescription)")
+            progressText = "失败"
+            history.update(id: recordID, status: "FAILED", error: error.localizedDescription)
+            return
+        }
+
+        // ⑥ 下载成品
+        progressText = "⑥ 下载视频"
+        let files = await downloadOutputs(videos, client: client, model: dh, cfg: cfg)
+        history.update(id: recordID, status: "SUCCESS", outputFiles: files)
+        appendLog("✅ 全部完成")
+        progressText = "完成"
+    }
+
+    /// 统一提交入口
+    private func submit(client: APIClient, model: ModelSpec, nodes: [NodeInfo]) async throws -> String {
+        if model.kind == "ai_app" {
+            return try await client.runAIApp(appID: model.appID ?? "", nodes: nodes,
+                                             instanceType: model.instanceType)
+        }
+        return try await client.runWorkflow(workflowID: model.workflowID ?? "", nodes: nodes,
+                                            instanceType: model.instanceType)
+    }
+
+    /// 轮询到出结果；网络抖动会重试，任务失败/超时/取消抛错。
+    private func waitOutputs(client: APIClient, taskID: String,
+                             policy: PollPolicy, label: String) async throws -> [OutputItem] {
+        let deadline = Date().addingTimeInterval(Double(policy.timeoutSec))
+        var netErrors = 0
+        while true {
+            if Task.isCancelled { throw APIError.cancelled }
+            if Date() > deadline {
+                throw APIError.network("\(label)超时（\(policy.timeoutSec)s）")
+            }
+            do {
+                let r = try await client.getOutputs(taskID: taskID)
+                switch r.status {
+                case .success:
+                    return r.outputs
+                case .failed:
+                    throw APIError.network("\(label)任务失败：\(r.failedReason ?? "未知原因")")
+                case .cancelled:
+                    throw APIError.cancelled
+                default:
+                    progressText = "\(label)：\(r.status.rawValue)"
+                }
+                netErrors = 0
+            } catch let e as APIError {
+                if case .cancelled = e { throw e }
+                if case .network(let m) = e, m.contains("任务失败") { throw e }
+                netErrors += 1
+                appendLog("⚠️ \(label)查询异常（第 \(netErrors) 次）: \(e.localizedDescription)")
+                if netErrors >= 8 { throw APIError.network("\(label)连续查询失败") }
+            } catch {
+                netErrors += 1
+                if netErrors >= 8 { throw error }
+            }
+            try? await Task.sleep(nanoseconds: UInt64(policy.intervalSec) * 1_000_000_000)
+        }
+    }
+
     func cancel(id: UUID) {
         runningTasks[id]?.cancel()
         runningTasks.removeValue(forKey: id)
