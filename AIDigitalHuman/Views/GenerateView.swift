@@ -150,7 +150,7 @@ struct GenerateView: View {
         .fileImporter(isPresented: Binding(
             get: { audioImporterKey != nil },
             set: { if !$0 { audioImporterKey = nil } }),
-            allowedContentTypes: [.audio]) { result in
+            allowedContentTypes: [.audio, .item]) { result in
                 if case .success(let url) = result, let key = audioImporterKey {
                     audioFileURL[key] = url
                 }
