@@ -5,6 +5,7 @@ struct SettingsView: View {
     @EnvironmentObject var idStore: ModelIDStore
     @State private var registry = ModelRegistry()
     @ObservedObject private var license = LicenseService.shared
+    @ObservedObject private var appConfig = ConfigService.shared
     @State private var keyStatus: String = ""
     @State private var checking = false
 
@@ -174,10 +175,11 @@ struct SettingsView: View {
             }
 
             Section("说明") {
-                Text("iOS 版不依赖旧卡号授权。模型 ID 在 App 内的 models.json，需替换为真实 RunningHub App/Workflow ID 后可用。")
+                Text(appConfig.noticeText.isEmpty ? "荣荣数字人助手" : appConfig.noticeText)
                     .font(.caption).foregroundColor(.secondary)
             }
         }
+        .onAppear { Task { await appConfig.loadConfig() } }
     }
 
     private func checkKey() async {
