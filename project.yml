@@ -1,0 +1,30 @@
+# XcodeGen 配置：在 Mac 上执行 xcodegen generate 生成 .xcodeproj
+# 安装：brew install xcodegen
+name: AIDigitalHuman
+options:
+  bundleIdPrefix: com.doghelper
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+targets:
+  AIDigitalHuman:
+    type: application
+    platform: iOS
+    # 用目录路径（不要用 AIDigitalHuman/**/*.swift 这种 glob，新版 xcodegen 会当成目录解析报错）
+    sources:
+      - path: AIDigitalHuman
+        excludes:
+          - "Info.plist"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.doghelper.aidigitalhuman
+        INFOPLIST_FILE: AIDigitalHuman/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        MARKETING_VERSION: "2.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        # Xcode 只认 4.0 / 5.0 / 6.0，"5.9" 会报 Unsupported Swift version
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
