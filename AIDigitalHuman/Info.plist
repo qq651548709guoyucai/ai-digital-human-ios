@@ -41,6 +41,11 @@
     <string>选择数字人参考图片</string>
     <key>NSPhotoLibraryAddUsageDescription</key>
     <string>保存生成结果到相册</string>
+    <!-- 让「文件」App 能直接看到 App 内的 outputs 目录，导视频不用连电脑 -->
+    <key>UIFileSharingEnabled</key>
+    <true/>
+    <key>LSSupportsOpeningDocumentsInPlace</key>
+    <true/>
     <!-- ATS：本地/自建后端可能用 http，按需放开；上线 RunningHub 用 https 无需此项 -->
     <key>NSAppTransportSecurity</key>
     <dict>
