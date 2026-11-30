@@ -19,7 +19,7 @@ final class LicenseService: ObservableObject {
 
     /// 设备唯一标识（IDFV，同一开发商 App 在同一设备稳定，无需用户授权）
     var deviceID: String {
-        UIDevice.identifierForVendor?.uuidString ?? UUID().uuidString
+        UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString
     }
 
     var cardKey: String { defaults.string(forKey: "card_key") ?? "" }
