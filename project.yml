@@ -21,8 +21,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.doghelper.aidigitalhuman
         INFOPLIST_FILE: AIDigitalHuman/Info.plist
         GENERATE_INFOPLIST_FILE: NO
-        MARKETING_VERSION: "2.0.6"
-        CURRENT_PROJECT_VERSION: "6"
+        MARKETING_VERSION: "2.0.7"
+        CURRENT_PROJECT_VERSION: "7"
         # Xcode 只认 4.0 / 5.0 / 6.0，"5.9" 会报 Unsupported Swift version
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
