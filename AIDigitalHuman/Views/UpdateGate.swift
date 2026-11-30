@@ -17,6 +17,28 @@ struct UpdateGate<Content: View>: View {
             }
         }
         .animation(.easeInOut(duration: 0.25), value: isBlocked)
+        // 版本被停用时弹出原生对话框（说明文字取后台配置）
+        .alert("版本已停用", isPresented: Binding(
+            get: { config.showUpdateAlert },
+            set: { if !$0 { config.showUpdateAlert = false } })) {
+            if !config.updateUrl.isEmpty {
+                Button("前往更新") {
+                    config.showUpdateAlert = false
+                    config.openUpdateURL()
+                }
+            }
+            if blockedForce {
+                Button("知道了", role: .cancel) {
+                    config.showUpdateAlert = false
+                }
+            } else {
+                Button("稍后再说", role: .cancel) {
+                    withAnimation { config.versionState = .allowed }
+                }
+            }
+        } message: {
+            Text(blockedNote.isEmpty ? "当前版本已停用，请更新到最新版本后再使用。" : blockedNote)
+        }
         .task {
             async let c: Void = config.loadConfig()
             async let v: Void = config.checkVersion()
@@ -25,7 +47,18 @@ struct UpdateGate<Content: View>: View {
     }
 
     private var isBlocked: Bool {
-        if case .blocked = config.versionState { return true }
+        // 强制更新：全屏拦截兜底；非强制：只弹窗提示，不拦截使用
+        if case .blocked(_, _, let force) = config.versionState { return force }
+        return false
+    }
+
+    private var blockedNote: String {
+        if case .blocked(let note, _, _) = config.versionState { return note }
+        return ""
+    }
+
+    private var blockedForce: Bool {
+        if case .blocked(_, _, let force) = config.versionState { return force }
         return false
     }
 }

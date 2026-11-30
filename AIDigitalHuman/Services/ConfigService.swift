@@ -12,6 +12,8 @@ final class ConfigService: ObservableObject {
     @Published var updateUrl: String = ""
     /// 版本检查结果
     @Published var versionState: VersionState = .checking
+    /// 版本被停用时弹出的提示框开关
+    @Published var showUpdateAlert = false
 
     enum VersionState: Equatable {
         case checking
@@ -69,6 +71,8 @@ final class ConfigService: ObservableObject {
                     self.versionState = .allowed
                 } else {
                     self.versionState = .blocked(note: note, url: u, force: force)
+                    // 版本被停用：弹出提示框（全屏拦截页仍在底层兜底）
+                    self.showUpdateAlert = true
                 }
             }
         } catch {
