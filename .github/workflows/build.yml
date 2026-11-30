@@ -1,0 +1,17 @@
+name: build
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o *.zip
+      - run: brew install xcodegen
+      - run: cd ai_digital_human_ios && xcodegen generate && xcodebuild -project AIDigitalHuman.xcodeproj -scheme AIDigitalHuman -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app
+          path: ai_digital_human_ios/build/Build/Products/Debug-iphonesimulator/AIDigitalHuman.app
