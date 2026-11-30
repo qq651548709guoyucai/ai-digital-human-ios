@@ -16,11 +16,13 @@ struct AIDigitalHumanApp: App {
 
     var body: some Scene {
         WindowGroup {
-            LicenseGate {
-                ContentView()
-                    .environmentObject(configStore)
-                    .environmentObject(generator)
-                    .environmentObject(idStore)
+            UpdateGate {
+                LicenseGate {
+                    ContentView()
+                        .environmentObject(configStore)
+                        .environmentObject(generator)
+                        .environmentObject(idStore)
+                }
             }
         }
     }
