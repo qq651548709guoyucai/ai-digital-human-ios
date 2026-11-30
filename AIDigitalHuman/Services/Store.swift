@@ -101,13 +101,16 @@ final class HistoryStore {
     }
 
     /// App 重启后，内存里负责轮询的 Task 已经不存在，残留的 RUNNING 记录永远等不到结果。
-    /// 启动时统一标记为中断，避免历史列表中挂着「运行中」却再也不动。
+    /// 启动时标为「中断」（而非失败）：有 taskId 的可点「重新查询」同步真实状态，
+    /// 没 taskId 的提示未同步。避免把实际已成功的任务误显示成失败。
     private func reconcileStale() {
         var changed = false
         for i in records.indices where records[i].status == "RUNNING" || records[i].status == "PENDING" {
-            records[i].status = "FAILED"
+            records[i].status = "INTERRUPTED"
             if records[i].error.isEmpty {
-                records[i].error = "中断：App 已重启，任务状态未同步"
+                records[i].error = records[i].taskID.isEmpty
+                    ? "中断：App 已重启，任务状态未同步"
+                    : "App 已重启，点「重新查询」同步真实状态"
             }
             changed = true
         }
