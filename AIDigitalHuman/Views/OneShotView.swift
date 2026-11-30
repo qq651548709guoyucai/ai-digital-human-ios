@@ -152,7 +152,31 @@ struct OneShotView: View {
         }
         .onAppear(perform: initState)
         .fileImporter(isPresented: $showAudioPicker, allowedContentTypes: [.audio]) { result in
-            if case .success(let url) = result { refAudio = url }
+            if case .success(let url) = result {
+                refAudio = Self.importAudio(from: url)
+            }
+        }
+    }
+
+    /// 把用户选中的音频复制进 App 沙盒，避免外部文件授权失效后变回「未选择」。
+    private static func importAudio(from url: URL) -> URL? {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+
+        let fm = FileManager.default
+        guard let docs = fm.urls(for: .documentDirectory, in: .userDomainMask).first else { return nil }
+        let dir = docs.appendingPathComponent("inputs", isDirectory: true)
+        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+
+        var name = url.lastPathComponent
+        if name.isEmpty { name = "ref.m4a" }
+        let dst = dir.appendingPathComponent(name)
+        try? fm.removeItem(at: dst)
+        do {
+            try fm.copyItem(at: url, to: dst)
+            return dst
+        } catch {
+            return url
         }
     }
 
