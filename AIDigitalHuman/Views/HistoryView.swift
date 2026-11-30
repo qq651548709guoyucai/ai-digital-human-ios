@@ -30,7 +30,12 @@ struct HistoryView: View {
                     Text(r.createdAt, style: .date)
                         .font(.caption2).foregroundColor(.secondary)
                     if !r.error.isEmpty {
-                        Text(r.error).font(.caption).foregroundColor(.red)
+                        Text(r.error).font(.caption)
+                            .foregroundColor(r.status == "INTERRUPTED" ? .orange : .red)
+                    }
+                    if r.status == "INTERRUPTED" && !r.taskID.isEmpty {
+                        Button("重新查询") { resync(r) }
+                            .font(.caption).buttonStyle(.bordered).controlSize(.small)
                     }
 
                     if !r.outputFiles.isEmpty {
@@ -109,6 +114,33 @@ struct HistoryView: View {
         .padding(.vertical, 2)
     }
 
+    // MARK: - 重新查询云端状态（用于 App 重启后中断的记录）
+
+    private func resync(_ r: TaskRecord) {
+        guard !r.taskID.isEmpty else { message = "该记录无任务号，无法同步"; return }
+        message = "正在查询云端…"
+        Task {
+            let cfg = ConfigStore().config
+            let eps = (cfg.api.backend == "local" && !cfg.api.local.endpoints.isEmpty)
+                ? cfg.api.local.endpoints : ModelRegistry().config.api.endpoints
+            let client = APIClient(
+                apiKey: cfg.api.apiKey,
+                baseURL: cfg.api.backend == "local" ? cfg.api.local.baseURL : cfg.api.baseURL,
+                endpoints: eps)
+            do {
+                let res = try await client.getOutputs(taskID: r.taskID)
+                let files = res.outputs.map { $0.fileUrl }
+                HistoryStore.shared.update(id: r.id, status: res.status.rawValue,
+                    outputFiles: files.isEmpty ? nil : files,
+                    error: res.status == .failed ? (res.failedReason ?? "失败") : "")
+                records = HistoryStore.shared.all()
+                message = "已同步：\(res.status.rawValue)"
+            } catch {
+                message = "查询失败：\(error.localizedDescription)"
+            }
+        }
+    }
+
     // MARK: - 保存到相册
 
     private func saveToAlbum(_ url: URL) {
@@ -160,6 +192,7 @@ struct HistoryView: View {
             switch status {
             case "SUCCESS": return ("成功", .green)
             case "FAILED": return ("失败", .red)
+            case "INTERRUPTED": return ("中断", .orange)
             case "CANCELLED": return ("取消", .orange)
             case "RUNNING": return ("运行中", .blue)
             default: return (status, .gray)
