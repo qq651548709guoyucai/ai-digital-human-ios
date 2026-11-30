@@ -97,6 +97,21 @@ final class HistoryStore {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         self.fileURL = fileURL ?? docs.appendingPathComponent("history.json")
         load()
+        reconcileStale()
+    }
+
+    /// App 重启后，内存里负责轮询的 Task 已经不存在，残留的 RUNNING 记录永远等不到结果。
+    /// 启动时统一标记为中断，避免历史列表中挂着「运行中」却再也不动。
+    private func reconcileStale() {
+        var changed = false
+        for i in records.indices where records[i].status == "RUNNING" || records[i].status == "PENDING" {
+            records[i].status = "FAILED"
+            if records[i].error.isEmpty {
+                records[i].error = "中断：App 已重启，任务状态未同步"
+            }
+            changed = true
+        }
+        if changed { persist() }
     }
 
     private func load() {
