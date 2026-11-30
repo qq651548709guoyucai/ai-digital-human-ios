@@ -59,6 +59,17 @@ struct OutputItem: Codable, Identifiable {
         self.nodeId = (try? c.decode(String.self, forKey: .nodeId)) ?? ""
         self.consumeCoins = (try? c.decode(String.self, forKey: .consumeCoins)) ?? ""
     }
+
+    /// 手动编码：CodingKeys 里的 url/outputType 无对应存储属性，
+    /// 自动合成 Encodable 会失败，这里只写实际存在的字段。
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(fileUrl, forKey: .fileUrl)
+        try c.encode(fileType, forKey: .fileType)
+        try c.encode(taskCostTime, forKey: .taskCostTime)
+        try c.encode(nodeId, forKey: .nodeId)
+        try c.encode(consumeCoins, forKey: .consumeCoins)
+    }
 }
 
 // MARK: - 错误
