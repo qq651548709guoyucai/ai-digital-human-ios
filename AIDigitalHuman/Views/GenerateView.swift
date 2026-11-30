@@ -13,7 +13,8 @@ struct GenerateView: View {
     @State private var textValues: [String: String] = [:]
     @State private var mediaItems: [String: PhotosPickerItem] = [:]
     @State private var audioFileURL: [String: URL] = [:]
-    @State private var audioImporterKey: String? = nil
+    @State private var pendingAudioKey: String? = nil
+    @State private var showAudioPicker = false
     @State private var draftID: String = ""
 
     private var models: [ModelSpec] {
@@ -147,14 +148,13 @@ struct GenerateView: View {
             .padding()
         }
         .onAppear { initState() }
-        .fileImporter(isPresented: Binding(
-            get: { audioImporterKey != nil },
-            set: { if !$0 { audioImporterKey = nil } }),
-            allowedContentTypes: [.audio, .item]) { result in
-                if case .success(let url) = result, let key = audioImporterKey {
-                    audioFileURL[key] = url
-                }
+        .sheet(isPresented: $showAudioPicker) {
+            AudioPicker { url in
+                if let key = pendingAudioKey { audioFileURL[key] = url }
+                pendingAudioKey = nil
+                showAudioPicker = false
             }
+        }
     }
 
     // MARK: - 参数行
@@ -197,7 +197,8 @@ struct GenerateView: View {
 
             case "audio":
                 Button {
-                    audioImporterKey = p.key
+                    pendingAudioKey = p.key
+                    showAudioPicker = true
                 } label: {
                     HStack {
                         Image(systemName: "waveform")

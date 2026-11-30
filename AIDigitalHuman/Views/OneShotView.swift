@@ -151,8 +151,9 @@ struct OneShotView: View {
             .padding()
         }
         .onAppear(perform: initState)
-        .fileImporter(isPresented: $showAudioPicker, allowedContentTypes: [.audio, .item]) { result in
-            if case .success(let url) = result {
+        .sheet(isPresented: $showAudioPicker) {
+            AudioPicker { url in
+                showAudioPicker = false
                 refAudio = Self.importAudio(from: url)
             }
         }
