@@ -110,8 +110,8 @@ final class APIClient {
     // MARK: - 建任务
 
     /// v2 执行接口：POST {base}/openapi/v2/run/ai-app/{appId}
-    /// 与原程序一致的调用方式（路径里带 ID，Body 只放 nodeInfoList）。
-    private func postV2<T: Decodable>(_ path: String, body: [String: Any]) async throws -> ApiEnvelope<T> {
+    /// 该接口直接返回裸对象（{taskId,status,...}），没有 {code,msg,data} 包装，故拿原始 Data 自行解析。
+    private func postV2Raw(_ path: String, body: [String: Any]) async throws -> Data {
         guard let u = URL(string: baseURL + path) else {
             throw APIError.invalidResponse("URL 非法: \(path)")
         }
@@ -128,21 +128,51 @@ final class APIClient {
         guard http.statusCode == 200 else {
             throw APIError.http(status: http.statusCode, body: String(data: data, encoding: .utf8) ?? "")
         }
-        do {
-            return try decoder.decode(ApiEnvelope<T>.self, from: data)
-        } catch {
-            throw APIError.invalidResponse(String(data: data, encoding: .utf8) ?? error.localizedDescription)
+        return data
+    }
+
+    /// 从提交响应里取 taskId，兼容三种形态：
+    /// 1) {"code":0,"data":{"taskId":"123"}}
+    /// 2) {"code":0,"data":"123"}
+    /// 3) {"taskId":"123","status":"RUNNING"}   ← v2 实际返回
+    /// 无 taskId 时按 errorCode / code 抛业务错误。
+    private func extractTaskID(_ data: Data) throws -> String {
+        let text = String(data: data, encoding: .utf8) ?? ""
+        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw APIError.invalidResponse(text)
         }
+
+        func asID(_ any: Any?) -> String? {
+            if let s = any as? String, !s.isEmpty { return s }
+            if let n = any as? NSNumber { return n.stringValue }
+            return nil
+        }
+        func asCode(_ any: Any?) -> Int? {
+            if let n = any as? NSNumber { return n.intValue }
+            if let s = any as? String { return Int(s) }
+            return nil
+        }
+
+        // 成功：带 taskId
+        if let t = asID(obj["taskId"]) { return t }
+        if let d = obj["data"] as? [String: Any], let t = asID(d["taskId"]) { return t }
+        if let t = asID(obj["data"]) { return t }
+
+        // 失败：v2 用 errorCode，旧接口用 code
+        if let ec = asCode(obj["errorCode"]), ec != 0 {
+            throw APIError.code(ec, (obj["errorMessage"] as? String) ?? text)
+        }
+        if let c = asCode(obj["code"]), c != 0 {
+            throw APIError.code(c, (obj["msg"] as? String) ?? (obj["errorMessage"] as? String) ?? text)
+        }
+        throw APIError.invalidResponse(text)
     }
 
     func runAIApp(appID: String, nodes: [NodeInfo], instanceType: String) async throws -> String {
         let body: [String: Any] = ["nodeInfoList": nodesAsDicts(nodes), "instanceType": instanceType]
         do {
-            let env: ApiEnvelope<FlexibleData> = try await postV2("/openapi/v2/run/ai-app/\(appID)", body: body)
-            guard env.code == 0, let taskId = env.data?.taskId else {
-                throw APIError.code(env.code, env.msg)
-            }
-            return taskId
+            let data = try await postV2Raw("/openapi/v2/run/ai-app/\(appID)", body: body)
+            return try extractTaskID(data)
         } catch APIError.http(let status, _) where status == 404 || status == 405 {
             // 老站点没有 v2 路由时回退到 v1
             let env: ApiEnvelope<FlexibleData> = try await postJSON(
@@ -158,11 +188,8 @@ final class APIClient {
     func runWorkflow(workflowID: String, nodes: [NodeInfo], instanceType: String) async throws -> String {
         let body: [String: Any] = ["nodeInfoList": nodesAsDicts(nodes), "instanceType": instanceType]
         do {
-            let env: ApiEnvelope<FlexibleData> = try await postV2("/openapi/v2/run/workflow/\(workflowID)", body: body)
-            guard env.code == 0, let taskId = env.data?.taskId else {
-                throw APIError.code(env.code, env.msg)
-            }
-            return taskId
+            let data = try await postV2Raw("/openapi/v2/run/workflow/\(workflowID)", body: body)
+            return try extractTaskID(data)
         } catch APIError.http(let status, _) where status == 404 || status == 405 {
             let env: ApiEnvelope<FlexibleData> = try await postJSON(
                 "workflow_run",

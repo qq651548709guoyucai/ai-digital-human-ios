@@ -66,6 +66,30 @@ struct ApiEnvelope<T: Decodable>: Decodable {
     enum CodingKeys: String, CodingKey {
         case code, msg, data
     }
+
+    /// 兼容两种响应：
+    /// 1) 旧格式 {code, msg, data}
+    /// 2) v2 裸对象 {taskId, status, ...}，此时整体视作 data
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+
+        var parsedCode: Int?
+        if let i = try? c.decode(Int.self, forKey: .code) {
+            parsedCode = i
+        } else if let s = try? c.decode(String.self, forKey: .code) {
+            parsedCode = Int(s)
+        }
+
+        if let code = parsedCode {
+            self.code = code
+            self.msg = (try? c.decode(String.self, forKey: .msg)) ?? ""
+            self.data = try? c.decodeIfPresent(T.self, forKey: .data)
+        } else {
+            self.code = 0
+            self.msg = ""
+            self.data = try? T(from: decoder)
+        }
+    }
 }
 
 /// 用于 data 可能是对象、字符串或 null 的场景，按需解析。
