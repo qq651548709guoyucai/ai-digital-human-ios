@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import AVFoundation
 
 /// 单个媒体输入：来自相册或文件选择器的本地文件 URL。
 struct MediaInput {
@@ -119,12 +120,14 @@ final class Generator: ObservableObject {
 
         // 4) 轮询（可取消）
         let policy = pollPolicy(model: model, cfg: cfg)
-        let deadline = Date().addingTimeInterval(Double(policy.timeoutSec))
+        // 云端排队可能很久，超时下限放宽到 30 分钟（配置里更短也按 30 分钟算）
+        let effectiveTimeout = max(policy.timeoutSec, 1800)
+        let deadline = Date().addingTimeInterval(Double(effectiveTimeout))
         var lastStatus = ""
         while true {
             if Task.isCancelled { break }
             if Date() > deadline {
-                appendLog("❌ 任务超时（\(policy.timeoutSec)s）")
+                appendLog("❌ 任务超时（\(effectiveTimeout)s）")
                 progressText = "超时"
                 history.update(id: recordID, status: "FAILED", error: "任务超时")
                 return
@@ -216,6 +219,16 @@ final class Generator: ObservableObject {
         appendLog("=== 一键成片开始 ===")
         appendLog("语音：\(ttsModel.name)")
         appendLog("数字人：\(dh.name)")
+
+        // 参考音色时长体检：太长会拖慢克隆甚至超时
+        if let asset = try? await AVURLAsset(url: referenceAudio).load(.duration) {
+            let sec = Int(asset.seconds.rounded())
+            if sec > 60 {
+                appendLog("⚠️ 参考音色时长 \(sec)s，建议 10~30s；太长会显著拖慢语音克隆")
+            } else {
+                appendLog("参考音色时长 \(sec)s")
+            }
+        }
 
         // ① 上传参考音色
         progressText = "① 上传参考音色"
@@ -353,12 +366,14 @@ final class Generator: ObservableObject {
     /// 轮询到出结果；网络抖动会重试，任务失败/超时/取消抛错。
     private func waitOutputs(client: APIClient, taskID: String,
                              policy: PollPolicy, label: String) async throws -> [OutputItem] {
-        let deadline = Date().addingTimeInterval(Double(policy.timeoutSec))
+        let effectiveTimeout = max(policy.timeoutSec, 1800)
+        let deadline = Date().addingTimeInterval(Double(effectiveTimeout))
         var netErrors = 0
+        var polls = 0
         while true {
             if Task.isCancelled { throw APIError.cancelled }
             if Date() > deadline {
-                throw APIError.network("\(label)超时（\(policy.timeoutSec)s）")
+                throw APIError.network("\(label)超时（\(effectiveTimeout)s）")
             }
             do {
                 let r = try await client.getOutputs(taskID: taskID)
@@ -370,7 +385,9 @@ final class Generator: ObservableObject {
                 case .cancelled:
                     throw APIError.cancelled
                 default:
-                    progressText = "\(label)：\(r.status.rawValue)"
+                    polls += 1
+                    let waited = polls * max(policy.intervalSec, 1)
+                    progressText = "\(label)：\(r.status.rawValue)（已等待 \(waited)s）"
                 }
                 netErrors = 0
             } catch let e as APIError {
