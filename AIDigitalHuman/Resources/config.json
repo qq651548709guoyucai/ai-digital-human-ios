@@ -1,0 +1,56 @@
+{
+  "schema_version": "2.0",
+  "_comment": "运行配置。backend 选择 runninghub 或 local；local 用于切换到本地/自建 API。api_key 当前为占位文本,需填入真实 RunningHub Key。",
+  "api": {
+    "backend": "runninghub",
+    "api_key": "在此填入你的 RunningHub API Key",
+    "base_url": "https://www.runninghub.cn",
+    "instance_type": "plus",
+    "local": {
+      "base_url": "http://127.0.0.1:8000",
+      "api_key": "",
+      "endpoints": {
+        "upload": "/openapi/v2/media/upload/binary",
+        "ai_app_run": "/task/openapi/ai-app/run",
+        "workflow_run": "/task/openapi/create",
+        "status": "/task/openapi/status",
+        "outputs": "/task/openapi/outputs",
+        "cancel": "/task/openapi/cancel"
+      }
+    }
+  },
+  "polling": {
+    "normal": { "interval_sec": 5, "timeout_sec": 900 },
+    "video": { "interval_sec": 10, "timeout_sec": 3600 },
+    "tts": { "interval_sec": 3, "timeout_sec": 600 }
+  },
+  "output": {
+    "directory": "./outputs",
+    "naming": "{model}_{timestamp}",
+    "download_timeout_sec": 120
+  },
+  "generation": {
+    "last_mode": "digital_human",
+    "last_digital_human_model": "dh_small",
+    "last_tts_model": "tts",
+    "last_text": "",
+    "batch_enabled": false,
+    "batch_concurrency": 2,
+    "delay_enabled": false,
+    "delay_minutes": 0,
+    "large_motion": {
+      "prompt": "自然的表情和轻微的头部动作,保持人物主体稳定",
+      "frame_rate": 24,
+      "seed": -1
+    }
+  },
+  "ui": {
+    "theme": "dark",
+    "language": "zh-CN",
+    "window_title": "AI数字人生成系统"
+  },
+  "history": {
+    "db_path": "./data/history.db",
+    "keep_last": 500
+  }
+}
