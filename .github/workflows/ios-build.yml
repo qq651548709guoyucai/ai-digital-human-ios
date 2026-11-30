@@ -14,6 +14,8 @@ jobs:
   ipa:
     name: 编译并打包未签名 IPA
     runs-on: macos-latest
+    permissions:
+      contents: write
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
@@ -80,3 +82,24 @@ jobs:
         with:
           name: build-log
           path: build.log
+
+      - name: 编译失败时把错误写回仓库
+        if: failure()
+        run: |
+          {
+            echo "# 编译错误摘要"
+            echo ""
+            echo '```'
+            grep -n -E "error:" build.log | head -60 || true
+            echo '```'
+            echo ""
+            echo "## 最后 100 行"
+            echo '```'
+            tail -100 build.log || true
+            echo '```'
+          } > ci-errors.md
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git add -f ci-errors.md
+          git commit -m "ci: 编译错误回传 [skip ci]" || true
+          git push || true
