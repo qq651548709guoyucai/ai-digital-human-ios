@@ -17,9 +17,10 @@ final class LicenseService: ObservableObject {
         case locked(reason: String)
     }
 
-    /// 设备唯一标识（IDFV，同一开发商 App 在同一设备稳定，无需用户授权）
+    /// 设备唯一标识：存 Keychain 的稳定 UUID（卸载重装 / 重签 / 更新软件都不变）
+    /// 旧版本曾用 IDFV，重装就会变，导致卡密设备不匹配——已改为 Keychain 持久化。
     var deviceID: String {
-        UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString
+        DeviceID.current()
     }
 
     var cardKey: String { defaults.string(forKey: "card_key") ?? "" }
