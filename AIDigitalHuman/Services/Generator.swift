@@ -1,6 +1,7 @@
 import Foundation
 import Combine
 import AVFoundation
+import Photos
 
 /// 单个媒体输入：来自相册或文件选择器的本地文件 URL。
 struct MediaInput {
@@ -481,12 +482,44 @@ final class Generator: ObservableObject {
                 try await client.download(url: url, to: dest)
                 saved.append(dest.path)
                 appendLog("⬇️ 已下载: \(dest.lastPathComponent)")
+                saveToAlbum(dest)
             } catch {
                 appendLog("❌ 下载失败: \(error.localizedDescription)")
             }
         }
         NotificationCenter.default.post(name: .downloadsFinished, object: saved)
         return saved
+    }
+
+    /// 下载完成后自动把视频/图片存入系统相册；音频不存。
+    private func saveToAlbum(_ url: URL) {
+        let ext = url.pathExtension.lowercased()
+        let isVideo = ["mp4", "mov", "m4v"].contains(ext)
+        let isImage = ["jpg", "jpeg", "png", "heic", "webp"].contains(ext)
+        guard isVideo || isImage else { return }
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+            guard status == .authorized || status == .limited else {
+                DispatchQueue.main.async {
+                    self.appendLog("📷 相册权限未开，去 设置→隐私→照片 打开")
+                }
+                return
+            }
+            PHPhotoLibrary.shared().performChanges {
+                if isVideo {
+                    _ = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url)
+                } else {
+                    _ = PHAssetChangeRequest.creationRequestForAssetFromImage(atFileURL: url)
+                }
+            } completionHandler: { ok, err in
+                DispatchQueue.main.async {
+                    if ok {
+                        self.appendLog("📷 已存入相册: \(url.lastPathComponent)")
+                    } else {
+                        self.appendLog("📷 存相册失败: \(err?.localizedDescription ?? "未知错误")")
+                    }
+                }
+            }
+        }
     }
 
     private static func timestamp() -> String {
