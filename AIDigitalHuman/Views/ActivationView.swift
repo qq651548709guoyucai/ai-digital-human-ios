@@ -3,6 +3,7 @@ import SwiftUI
 /// 卡密激活页（首次 / 锁定后显示）
 struct ActivationView: View {
     @ObservedObject var license = LicenseService.shared
+    @ObservedObject var appConfig = ConfigService.shared
     @State private var cardKey = ""
     @State private var loading = false
     @State private var msg = ""
@@ -13,7 +14,7 @@ struct ActivationView: View {
             Spacer()
             Image(systemName: "person.badge.shield.checkmark.fill")
                 .font(.system(size: 56)).foregroundColor(.blue)
-            Text("AI数字人").font(.title2).bold()
+            Text(appConfig.appName).font(.title2).bold()
             Text("请输入卡密激活后使用").font(.subheadline).foregroundColor(.secondary)
 
             TextField("XXXX-XXXX-XXXX-XXXX", text: $cardKey)
@@ -59,7 +60,24 @@ struct ActivationView: View {
             }
             Text("一卡一机 · 激活后绑定本机")
                 .font(.caption2).foregroundColor(.secondary)
+
+            Button {
+                Task {
+                    await appConfig.loadConfig()
+                    // checkVersion 若发现版本被停用，会自动弹出更新页
+                    await appConfig.checkVersion()
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "arrow.down.circle")
+                    Text("检查更新")
+                }
+                .font(.caption)
+                .foregroundColor(.blue)
+            }
+            .padding(.top, 4)
         }
         .padding()
+        .onAppear { Task { await appConfig.loadConfig() } }
     }
 }
