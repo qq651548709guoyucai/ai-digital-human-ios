@@ -49,6 +49,21 @@ final class Generator: ObservableObject {
         let recordID = UUID()
         history.add(TaskRecord(modelID: model.id, modelName: model.name, status: "RUNNING"))
 
+        // 必填项本地校验：缺任意必填参数直接拦下，不浪费一次网络请求
+        var missing: [String] = []
+        for p in model.params where p.required {
+            let typed = (values[p.key] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let hasMedia = media.contains { $0.paramKey == p.key }
+            if typed.isEmpty && !hasMedia { missing.append(p.label) }
+        }
+        if !missing.isEmpty {
+            let msg = "缺少必填项：" + missing.joined(separator: "、")
+            appendLog("❌ " + msg)
+            progressText = "缺少必填项"
+            history.update(id: recordID, status: "FAILED", error: msg)
+            return
+        }
+
         let cfg = configStore.config
         let client = APIClient(
             apiKey: cfg.api.apiKey,
