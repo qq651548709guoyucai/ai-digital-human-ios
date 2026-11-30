@@ -65,7 +65,7 @@ struct HistoryView: View {
         .onReceive(NotificationCenter.default.publisher(for: .downloadsFinished)) { _ in
             records = HistoryStore.shared.all()
             if let last = records.first, let f = last.outputFiles.first {
-                message = "已完成。\n可在「文件 App → 我的 iPhone → AI数字人 → outputs」里找到，也可以在这里直接存相册。\n\(URL(fileURLWithPath: f).lastPathComponent)"
+                message = "已完成。\n可在「文件 App → 我的 iPhone → 荣荣数字人助手 → outputs」里找到，也可以在这里直接存相册。\n\(URL(fileURLWithPath: f).lastPathComponent)"
             }
         }
         .onAppear { records = HistoryStore.shared.all() }
