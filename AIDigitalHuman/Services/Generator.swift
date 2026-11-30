@@ -49,7 +49,7 @@ final class Generator: ObservableObject {
         defer { isRunning = false }
 
         let recordID = UUID()
-        history.add(TaskRecord(modelID: model.id, modelName: model.name, status: "RUNNING"))
+        history.add(TaskRecord(id: recordID, modelID: model.id, modelName: model.name, status: "RUNNING"))
 
         // 必填项本地校验：缺任意必填参数直接拦下，不浪费一次网络请求
         var missing: [String] = []
@@ -216,7 +216,7 @@ final class Generator: ObservableObject {
         )
 
         let recordID = UUID()
-        history.add(TaskRecord(modelID: dh.id, modelName: "一键成片 · \(dh.name)", status: "RUNNING"))
+        history.add(TaskRecord(id: recordID, modelID: dh.id, modelName: "一键成片 · \(dh.name)", status: "RUNNING"))
         appendLog("=== 一键成片开始 ===")
         appendLog("语音：\(ttsModel.name)")
         appendLog("数字人：\(dh.name)")
