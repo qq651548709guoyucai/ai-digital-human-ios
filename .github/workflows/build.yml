@@ -4,12 +4,20 @@ on:
   workflow_dispatch:
 jobs:
   build:
-    runs-on: macos-13
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o *.zip
-      - run: brew install xcodegen
-      - run: cd ai_digital_human_ios && xcodegen generate && xcodebuild -project AIDigitalHuman.xcodeproj -scheme AIDigitalHuman -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Show env
+        run: sw_vers; xcodebuild -version; ls -la
+      - name: Unzip
+        run: unzip -o *.zip
+      - name: Install xcodegen
+        run: brew install xcodegen
+      - name: Build
+        run: |
+          cd ai_digital_human_ios
+          xcodegen generate
+          xcodebuild -project AIDigitalHuman.xcodeproj -scheme AIDigitalHuman -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
       - uses: actions/upload-artifact@v4
         if: always()
         with:
