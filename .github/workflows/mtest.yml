@@ -1,0 +1,7 @@
+name: mtest
+on: workflow_dispatch
+jobs:
+  m:
+    runs-on: macos-latest
+    steps:
+      - run: echo hello-macos; sw_vers
