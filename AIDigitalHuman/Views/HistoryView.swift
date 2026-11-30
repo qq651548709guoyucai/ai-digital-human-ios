@@ -131,8 +131,8 @@ struct HistoryView: View {
                 let res = try await client.getOutputs(taskID: r.taskID)
                 let files = res.outputs.map { $0.fileUrl }
                 HistoryStore.shared.update(id: r.id, status: res.status.rawValue,
-                    outputFiles: files.isEmpty ? nil : files,
-                    error: res.status == .failed ? (res.failedReason ?? "失败") : "")
+                    error: res.status == .failed ? (res.failedReason ?? "失败") : "",
+                    outputFiles: files.isEmpty ? nil : files)
                 records = HistoryStore.shared.all()
                 message = "已同步：\(res.status.rawValue)"
             } catch {
