@@ -1,0 +1,82 @@
+name: iOS Build (unsigned IPA)
+
+# 触发：push 到 main/master，或在 Actions 页面手动 Run workflow
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'AIDigitalHuman/**'
+      - 'project.yml'
+      - '.github/workflows/ios-build.yml'
+  workflow_dispatch:
+
+jobs:
+  ipa:
+    name: 编译并打包未签名 IPA
+    runs-on: macos-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 环境信息
+        run: |
+          sw_vers
+          xcodebuild -version
+
+      - name: 安装 XcodeGen
+        run: brew install xcodegen
+
+      - name: 生成 Xcode 工程
+        run: |
+          xcodegen generate --spec project.yml
+          xcodebuild -list -project AIDigitalHuman.xcodeproj
+
+      - name: 编译（真机 Release，跳过签名）
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project AIDigitalHuman.xcodeproj \
+            -scheme AIDigitalHuman \
+            -sdk iphoneos \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            build 2>&1 | tee build.log
+
+      - name: 打包 IPA
+        run: |
+          APP="build/Build/Products/Release-iphoneos/AIDigitalHuman.app"
+          echo "--- app bundle ---"
+          ls -la "$APP"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist" || true
+          /usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$APP/Info.plist" || true
+          rm -rf Payload && mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry AIDigitalHuman-unsigned.ipa Payload
+          ls -lh AIDigitalHuman-unsigned.ipa
+          unzip -l AIDigitalHuman-unsigned.ipa | head -20
+
+      - name: 上传 IPA
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipa-unsigned
+          path: AIDigitalHuman-unsigned.ipa
+
+      - name: 上传 .app（未打包）
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-bundle
+          path: build/Build/Products/Release-iphoneos/AIDigitalHuman.app
+
+      - name: 上传编译日志
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
