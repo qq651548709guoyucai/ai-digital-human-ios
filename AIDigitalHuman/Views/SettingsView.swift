@@ -4,6 +4,7 @@ struct SettingsView: View {
     @EnvironmentObject var configStore: ConfigStore
     @EnvironmentObject var idStore: ModelIDStore
     @State private var registry = ModelRegistry()
+    @ObservedObject private var license = LicenseService.shared
     @State private var keyStatus: String = ""
     @State private var checking = false
 
@@ -35,8 +36,39 @@ struct SettingsView: View {
         )
     }
 
+    @ViewBuilder
+    private var licenseSection: some View {
+        switch license.status {
+        case .activated(let plan, _, let dl):
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("状态：已激活").font(.subheadline).foregroundColor(.green)
+                    Text("\(license.planName(plan)) · 剩余 \(dl) 天").font(.caption).foregroundColor(.secondary)
+                }
+                Spacer()
+                Button("换卡") { license.logout() }
+                    .buttonStyle(.bordered).controlSize(.small)
+            }
+        case .locked(let reason):
+            VStack(alignment: .leading, spacing: 2) {
+                Text("状态：未激活").font(.subheadline).foregroundColor(.red)
+                if !reason.isEmpty { Text(reason).font(.caption).foregroundColor(.secondary) }
+            }
+        case .checking:
+            HStack { ProgressView(); Text("验证中…").font(.caption) }
+        }
+        HStack {
+            Text("设备ID").font(.caption2).foregroundColor(.secondary)
+            Spacer()
+            Text(license.deviceID).font(.system(size: 10, design: .monospaced)).foregroundColor(.secondary)
+        }
+    }
+
     var body: some View {
         Form {
+            Section("授权") {
+                licenseSection
+            }
             Section("接口") {
                 Picker("后端", selection: bind(\.api.backend)) {
                     Text("RunningHub").tag("runninghub")
