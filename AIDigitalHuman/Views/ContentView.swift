@@ -16,25 +16,32 @@ struct ContentView: View {
             .tag(0)
 
             NavigationStack {
+                SingingView()
+                    .navigationTitle("AI唱歌")
+            }
+            .tabItem { Label("AI唱歌", systemImage: "music.mic") }
+            .tag(1)
+
+            NavigationStack {
                 GenerateView(registry: registry)
                     .navigationTitle("分步生成")
             }
             .tabItem { Label("分步", systemImage: "wand.and.stars") }
-            .tag(1)
+            .tag(2)
 
             NavigationStack {
                 HistoryView()
                     .navigationTitle("历史")
             }
             .tabItem { Label("历史", systemImage: "clock.arrow.circlepath") }
-            .tag(2)
+            .tag(3)
 
             NavigationStack {
                 SettingsView()
                     .navigationTitle("设置")
             }
             .tabItem { Label("设置", systemImage: "gearshape") }
-            .tag(3)
+            .tag(4)
         }
         .tint(.blue)
     }

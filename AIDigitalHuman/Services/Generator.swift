@@ -185,6 +185,159 @@ final class Generator: ObservableObject {
     // MARK: - 一键成片：文案 → 语音克隆 → 数字人对口型 → 视频
 
     /// 全自动串起来：先跑 TTS 拿音频，再把音频喂给数字人模型，最后下载视频。
+    /// AI 唱歌：上传一首歌 + 选音色 → RVC 翻唱生成歌声 → 数字人对口型 → 出唱歌视频。
+    /// 两个 RunningHub 应用 ID 已内置验证通过，用户无需填写。
+    func generateSinging(song: URL, voice: String, image: URL, prompt: String) async {
+        // 内置应用：RVC 翻唱（出歌声）+ 数字人对口型（出视频）
+        let rvc = ModelSpec(id: "sing_rvc", name: "RVC翻唱", category: "singing",
+                            kind: "ai_app", appID: "2073040724471406593", instanceType: "plus")
+        let lip = ModelSpec(id: "sing_lipsync", name: "数字人唱歌", category: "singing",
+                            kind: "ai_app", appID: "1991507472798138370", instanceType: "plus")
+
+        let cfg = configStore.config
+        guard !cfg.api.apiKey.trimmingCharacters(in: .whitespaces).isEmpty else {
+            appendLog("❌ 请先在设置里填写 RunningHub API Key")
+            progressText = "缺少 Key"
+            return
+        }
+
+        isRunning = true
+        defer { isRunning = false }
+        let client = APIClient(
+            apiKey: cfg.api.apiKey,
+            baseURL: cfg.api.backend == "local" ? cfg.api.local.baseURL : cfg.api.baseURL,
+            endpoints: (cfg.api.backend == "local" && !cfg.api.local.endpoints.isEmpty)
+                ? cfg.api.local.endpoints : registry.config.api.endpoints
+        )
+
+        let recordID = UUID()
+        history.add(TaskRecord(id: recordID, modelID: "singing", modelName: "AI唱歌 · \(voice)", status: "RUNNING"))
+        appendLog("=== AI 唱歌开始 ===")
+        appendLog("音色：\(voice)")
+
+        // ① 上传歌曲
+        progressText = "① 上传歌曲"
+        appendLog("① 上传歌曲…")
+        let songName: String
+        do {
+            songName = try await client.upload(fileURL: song).fileName
+        } catch {
+            appendLog("❌ 歌曲上传失败: \(error.localizedDescription)")
+            progressText = "上传失败"
+            history.update(id: recordID, status: "FAILED", error: "歌曲上传失败")
+            return
+        }
+
+        // ② RVC 翻唱 → 得到"用该音色唱的歌"
+        progressText = "② 合成歌声"
+        appendLog("② RVC 翻唱合成歌声…")
+        let rvcNodes = [
+            NodeInfo(nodeId: "1", fieldName: "model_name", fieldValue: voice),
+            NodeInfo(nodeId: "2", fieldName: "audio", fieldValue: songName)
+        ]
+        let rvcTaskID: String
+        do {
+            rvcTaskID = try await submit(client: client, model: rvc, nodes: rvcNodes)
+        } catch {
+            appendLog("❌ 歌声任务提交失败: \(error.localizedDescription)")
+            progressText = "提交失败"
+            history.update(id: recordID, status: "FAILED", error: error.localizedDescription)
+            return
+        }
+        appendLog("   歌声任务: \(rvcTaskID)")
+
+        let sungOutputs: [OutputItem]
+        do {
+            sungOutputs = try await waitOutputs(client: client, taskID: rvcTaskID,
+                                                policy: cfg.polling.tts, label: "歌声")
+        } catch {
+            appendLog("❌ 歌声合成失败: \(error.localizedDescription)")
+            progressText = "歌声失败"
+            history.update(id: recordID, status: "FAILED", error: error.localizedDescription)
+            return
+        }
+        guard let sungOut = sungOutputs.first, let sungRemote = URL(string: sungOut.fileUrl) else {
+            appendLog("❌ 歌声任务没有返回音频")
+            history.update(id: recordID, status: "FAILED", error: "无歌声输出")
+            return
+        }
+        appendLog("✅ 歌声完成: \(sungRemote.lastPathComponent)")
+
+        // ③ 下载歌声 → 回传（RunningHub 节点只认本账号的 fileName）
+        progressText = "③ 回传歌声"
+        let sungExt = sungRemote.pathExtension.isEmpty ? "wav" : sungRemote.pathExtension
+        let localSung = FileManager.default.temporaryDirectory
+            .appendingPathComponent("singing-\(UUID().uuidString).\(sungExt)")
+        do {
+            try await client.download(url: sungRemote, to: localSung)
+        } catch {
+            appendLog("❌ 歌声下载失败: \(error.localizedDescription)")
+            history.update(id: recordID, status: "FAILED", error: "歌声下载失败")
+            return
+        }
+        let sungName: String
+        do {
+            sungName = try await client.upload(fileURL: localSung).fileName
+        } catch {
+            appendLog("❌ 歌声回传失败: \(error.localizedDescription)")
+            history.update(id: recordID, status: "FAILED", error: "歌声回传失败")
+            return
+        }
+
+        // ④ 上传人像
+        progressText = "④ 上传人像"
+        appendLog("④ 上传人像…")
+        let imageName: String
+        do {
+            imageName = try await client.upload(fileURL: image).fileName
+        } catch {
+            appendLog("❌ 人像上传失败: \(error.localizedDescription)")
+            history.update(id: recordID, status: "FAILED", error: "人像上传失败")
+            return
+        }
+
+        // ⑤ 数字人对口型（人像 + 歌声 → 唱歌视频）
+        progressText = "⑤ 生成唱歌视频"
+        appendLog("⑤ 提交数字人唱歌任务…")
+        let singPrompt = prompt.isEmpty
+            ? "A person singing a song, with mouth movements and facial expressions matching the singing, natural head movements, close-up shot."
+            : prompt
+        let lipNodes = [
+            NodeInfo(nodeId: "12", fieldName: "image", fieldValue: imageName),
+            NodeInfo(nodeId: "14", fieldName: "audio", fieldValue: sungName),
+            NodeInfo(nodeId: "27", fieldName: "positive_prompt", fieldValue: singPrompt)
+        ]
+        let lipTaskID: String
+        do {
+            lipTaskID = try await submit(client: client, model: lip, nodes: lipNodes)
+        } catch {
+            appendLog("❌ 视频任务提交失败: \(error.localizedDescription)")
+            progressText = "提交失败"
+            history.update(id: recordID, status: "FAILED", error: error.localizedDescription)
+            return
+        }
+        appendLog("   任务号: \(lipTaskID)")
+        history.update(id: recordID, status: "RUNNING", taskID: lipTaskID)
+
+        let videos: [OutputItem]
+        do {
+            videos = try await waitOutputs(client: client, taskID: lipTaskID,
+                                           policy: cfg.polling.video, label: "视频")
+        } catch {
+            appendLog("❌ 视频生成失败: \(error.localizedDescription)")
+            progressText = "失败"
+            history.update(id: recordID, status: "FAILED", error: error.localizedDescription)
+            return
+        }
+
+        // ⑥ 下载成品
+        progressText = "⑥ 下载视频"
+        let files = await downloadOutputs(videos, client: client, model: lip, cfg: cfg)
+        history.update(id: recordID, status: "SUCCESS", outputFiles: files)
+        appendLog("✅ 全部完成")
+        progressText = "完成"
+    }
+
     func generateOneShot(digitalHuman inputDH: ModelSpec,
                          tts inputTTS: ModelSpec,
                          text: String,
